@@ -5,6 +5,7 @@ import { auth } from "../firebase";
 import { sendEmailVerification, onAuthStateChanged, User } from "firebase/auth";
 import { Mail, RefreshCw, LogOut, CheckCircle, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { consumePostAuthPath } from "../utils/navigation";
 
 export default function VerifyEmail() {
   const [user, setUser] = useState<User | null>(null);
@@ -26,7 +27,7 @@ export default function VerifyEmail() {
       if (currentUser) {
         setUser(currentUser);
         if (currentUser.emailVerified) {
-          navigate("/dashboard");
+          navigate(consumePostAuthPath());
         }
       } else {
         navigate("/auth");
@@ -38,7 +39,7 @@ export default function VerifyEmail() {
       if (auth.currentUser) {
         await auth.currentUser.reload();
         if (auth.currentUser.emailVerified) {
-          navigate("/dashboard");
+          navigate(consumePostAuthPath());
         }
       }
     }, 3000);

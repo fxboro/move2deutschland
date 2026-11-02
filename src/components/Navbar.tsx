@@ -19,6 +19,7 @@ import { auth } from "../firebase";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import Logo from "./Logo";
 import { checkIsAdminSync } from "../utils/auth";
+import { authUrl } from "../utils/navigation";
 
 interface NavbarProps {
   isAlwaysSolid?: boolean;
@@ -80,59 +81,84 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
     }
   };
 
-  const handleNavClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    targetId: string,
-  ) => {
-    if (targetId.startsWith("#")) {
-      const elementId = targetId.substring(1);
-      if (location.pathname === "/") {
-        e.preventDefault();
-        const element = document.getElementById(elementId);
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      }
-    }
+  const handleNavClick = () => {
+    // Hash links are handled by <ScrollManager /> (header-aware offset + focus).
     setIsMobileMenuOpen(false);
   };
 
   const navLinks = [
-    { label: "Why Germany", href: "#why-germany", icon: GraduationCap },
+    { label: "How it works", href: "/#how-it-works", icon: GraduationCap },
     { label: "Opportunity Card", href: "/opportunity-card", icon: Compass },
     { label: "About", href: "/about", icon: Globe },
     { label: "Programs", href: "/programs", icon: LayoutDashboard },
     { label: "Success Stories", href: "/success-stories", icon: Star },
-    { label: "FAQ", href: "#faq", icon: HelpCircle },
+    { label: "FAQ", href: "/#faq", icon: HelpCircle },
     { label: "Contact", href: "/contact", icon: PhoneCall },
   ];
 
+  const isActive = (href: string) => {
+    if (href.startsWith("/#")) {
+      return location.pathname === "/" && location.hash === href.slice(1);
+    }
+    return location.pathname === href;
+  };
+
+  // Close the mobile menu on navigation and with Escape.
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isMobileMenuOpen]);
+
+  // Explicit header states: top, scrolled, and mobile (menu open). All states
+  // use a solid navy background so white text always has >= 7:1 contrast.
   const isSolid = isAlwaysSolid || isScrolled;
+  const headerState = isMobileMenuOpen ? "mobile" : isSolid ? "scrolled" : "top";
 
   return (
+    <header>
+    <a href="#main-content" className="skip-link">
+      Skip to main content
+    </a>
     <nav
-      className={`fixed top-4 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl py-4 px-6 md:px-8 flex justify-between items-center z-50 rounded-2xl transition-all duration-300 ${
-        isSolid
-          ? "bg-prussian-blue/95 border border-prussian-blue/20 shadow-lg text-white"
-          : "bg-white/10 backdrop-blur-xl border border-white/20 text-white"
+      aria-label="Primary"
+      data-header-state={headerState}
+      className={`fixed top-4 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl px-4 md:px-8 flex justify-between items-center z-50 rounded-2xl transition-[padding,box-shadow] duration-200 bg-prussian-blue text-white border border-white/10 ${
+        isSolid ? "py-2.5 shadow-lg" : "py-3.5 shadow-md"
       }`}
     >
       {/* Brand Logo */}
       <Logo size="lg" variant="light" />
 
       {/* Desktop Links */}
-      <div className="hidden lg:flex items-center gap-3 xl:gap-6">
-        {navLinks.map((link) => (
-          <Link
-            key={link.label}
-            to={link.href.startsWith("#") ? `/${link.href}` : link.href}
-            onClick={(e) => handleNavClick(e, link.href)}
-            className="text-xs xl:text-sm font-semibold text-slate-100 hover:text-gold transition-colors duration-200 whitespace-nowrap"
-          >
-            {link.label}
-          </Link>
-        ))}
-      </div>
+      <ul className="hidden lg:flex items-center gap-1 xl:gap-3 list-none m-0 p-0">
+        {navLinks.map((link) => {
+          const active = isActive(link.href);
+          return (
+            <li key={link.label}>
+              <Link
+                to={link.href}
+                onClick={handleNavClick}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex items-center min-h-11 px-2 xl:px-3 text-xs xl:text-sm font-semibold whitespace-nowrap rounded-lg border-b-2 transition-colors duration-200 ${
+                  active
+                    ? "text-gold border-gold"
+                    : "text-white border-transparent hover:text-gold"
+                }`}
+              >
+                {link.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
 
       {/* Desktop Actions / Auth dropdown */}
       <div className="hidden lg:flex items-center gap-2 xl:gap-4 shrink-0">
@@ -140,7 +166,9 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white border border-white/20 font-semibold py-2 px-3 xl:px-4 rounded-full hover:bg-white/20 transition-all shadow-sm group text-xs xl:text-sm"
+              aria-haspopup="true"
+              aria-expanded={isDropdownOpen}
+              className="flex items-center gap-2 bg-white/10 text-white border border-white/30 font-semibold py-2 px-3 xl:px-4 min-h-11 rounded-full hover:bg-white/20 transition-colors group text-xs xl:text-sm"
             >
               <div className="w-7 h-7 xl:w-8 xl:h-8 rounded-full bg-gold/20 flex items-center justify-center text-gold font-bold overflow-hidden border border-gold/30 shrink-0">
                 {user.photoURL ? (
@@ -216,16 +244,16 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
         ) : (
           <>
             <Link
-              to="/auth"
-              className="bg-white/10 backdrop-blur-sm text-white border border-white/20 font-semibold py-2 px-4 xl:px-6 rounded-full hover:bg-white/20 transition-colors shadow-sm text-xs xl:text-sm"
+              to={authUrl({ mode: "login", redirect: "/dashboard" })}
+              className="inline-flex items-center justify-center min-h-11 bg-transparent text-white border border-white/40 font-semibold py-2 px-4 xl:px-6 rounded-full hover:bg-white/10 transition-colors text-xs xl:text-sm"
             >
-              Login
+              Log in
             </Link>
             <Link
-              to="/auth"
-              className="bg-gold text-prussian-blue font-bold py-2 px-4 xl:px-6 rounded-full hover:bg-yellow-400 transition-colors shadow-sm text-xs xl:text-sm"
+              to={authUrl({ mode: "signup", redirect: "/dashboard" })}
+              className="inline-flex items-center justify-center min-h-11 bg-gold text-prussian-blue font-bold py-2 px-4 xl:px-6 rounded-full hover:bg-gold-hover transition-colors text-xs xl:text-sm"
             >
-              Apply Now
+              Start application
             </Link>
           </>
         )}
@@ -253,7 +281,7 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="absolute top-[calc(100%+0.5rem)] left-4 right-4 bg-prussian-blue/95 backdrop-blur-xl border border-white/20 rounded-2xl flex flex-col p-6 gap-4 lg:hidden shadow-2xl origin-top z-50 text-white"
+            className="absolute top-[calc(100%+0.5rem)] left-4 right-4 bg-prussian-blue border border-white/20 rounded-2xl flex flex-col p-4 max-h-[calc(100dvh-7rem)] overflow-y-auto gap-4 lg:hidden shadow-2xl origin-top z-50 text-white"
             role="menu"
           >
             {/* Mobile nav links */}
@@ -263,9 +291,14 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
                 return (
                   <Link
                     key={link.label}
-                    to={link.href.startsWith("#") ? `/${link.href}` : link.href}
-                    onClick={(e) => handleNavClick(e, link.href)}
-                    className="flex items-center gap-3 px-3 py-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition-colors"
+                    to={link.href}
+                    onClick={handleNavClick}
+                    aria-current={isActive(link.href) ? "page" : undefined}
+                    className={`flex items-center gap-3 px-3 min-h-11 rounded-xl transition-colors ${
+                      isActive(link.href)
+                        ? "bg-white/15 text-gold font-semibold"
+                        : "text-white hover:bg-white/10"
+                    }`}
                     role="menuitem"
                   >
                     <Icon size={18} className="text-gold" />
@@ -343,20 +376,20 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
                 className="flex flex-col gap-4"
               >
                 <Link
-                  to="/auth"
+                  to={authUrl({ mode: "login", redirect: "/dashboard" })}
                   onClick={() => setIsMobileMenuOpen(false)}
                   role="menuitem"
-                  className="w-full text-center bg-white/10 text-white border border-white/20 font-semibold py-3 px-6 rounded-xl hover:bg-white/20 focus:bg-white/20 focus:outline-none focus:ring-2 focus:ring-gold transition-all"
+                  className="w-full min-h-11 text-center bg-white/10 text-white border border-white/30 font-semibold py-3 px-6 rounded-xl hover:bg-white/20 transition-colors"
                 >
-                  Login
+                  Log in
                 </Link>
                 <Link
-                  to="/auth"
+                  to={authUrl({ mode: "signup", redirect: "/dashboard" })}
                   onClick={() => setIsMobileMenuOpen(false)}
                   role="menuitem"
-                  className="w-full text-center bg-gold text-prussian-blue font-bold py-3 px-6 rounded-xl hover:bg-yellow-400 focus:bg-yellow-400 focus:outline-none focus:ring-2 focus:ring-white transition-all"
+                  className="w-full min-h-11 text-center bg-gold text-prussian-blue font-bold py-3 px-6 rounded-xl hover:bg-gold-hover transition-colors"
                 >
-                  Apply Now
+                  Start application
                 </Link>
               </motion.div>
             )}
@@ -364,5 +397,6 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
         )}
       </AnimatePresence>
     </nav>
+    </header>
   );
 }

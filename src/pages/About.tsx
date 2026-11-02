@@ -92,7 +92,9 @@ const teamMembers = [
   },
 ];
 
-const stats = [
+// OWNER REVIEW: these figures have no supporting evidence on file, so they are not shown.
+// Move them back into `stats` once verified (see docs/CONTENT_REVIEW.md).
+const unverifiedStats = [
   { label: "Students Placed", value: 500, suffix: "+", icon: Users },
   {
     label: "Partner Universities",
@@ -103,6 +105,8 @@ const stats = [
   { label: "Years Experience", value: 6, suffix: "+", icon: Clock },
   { label: "Team Members", value: 12, suffix: "", icon: UsersRound },
 ];
+
+const stats: typeof unverifiedStats = [];
 
 const values = [
   {
@@ -248,12 +252,6 @@ export default function About() {
                     Move2Deutschland
                   </strong>
                   .
-                </p>
-                <p>
-                  Today, the platform has helped over 500 candidates secure
-                  admissions, obtain visas, and start new lives in Germany — all
-                  with the insider knowledge that only comes from lived
-                  experience.
                 </p>
               </div>
 
@@ -402,6 +400,7 @@ export default function About() {
       </section>
 
       {/* ═══════════════════ 5. Company Stats ═══════════════════ */}
+      {stats.length > 0 && (
       <section className="py-20 px-6 md:px-12 bg-slate-900 relative overflow-hidden">
         {/* Decorative blurs */}
         <div className="absolute top-0 left-0 w-60 h-60 bg-gold/5 rounded-full blur-[100px] pointer-events-none" />
@@ -449,6 +448,7 @@ export default function About() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ═══════════════════ 6. CTA Section ═══════════════════ */}
       <section className="py-24 px-6 md:px-12 bg-prussian-blue relative overflow-hidden">
@@ -499,15 +499,6 @@ export default function About() {
             </Link>
           </motion.div>
 
-          {/* Trust line */}
-          <motion.p
-            {...fadeUp}
-            transition={{ duration: 0.5, delay: 0.45 }}
-            className="mt-8 text-slate-400 text-sm"
-          >
-            Trusted by <span className="text-gold font-semibold">500+</span>{" "}
-            students across Nigeria, Ghana, Kenya & beyond.
-          </motion.p>
         </div>
       </section>
 

@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "../firebase";
+import { CONTACT, whatsappLink } from "../content/facts";
+import { authUrl } from "../utils/navigation";
 import {
   MessageSquare,
   Mail,
@@ -32,17 +36,17 @@ const contactCards: ContactCard[] = [
   {
     icon: <MessageSquare className="w-6 h-6" />,
     title: "Chat on WhatsApp",
-    detail: "+234 812 345 6789",
-    sub: "Quick replies within 2 hours",
-    href: "https://wa.me/2348123456789?text=Hello%20Move2Deutschland",
+    detail: CONTACT.whatsapp.display,
+    sub: CONTACT.responseTime ?? "We reply as soon as we can",
+    href: whatsappLink("Hello Move2Deutschland"),
     external: true,
   },
   {
     icon: <Mail className="w-6 h-6" />,
     title: "Send an Email",
-    detail: "info@move2deutschland.com",
-    sub: "We reply within 24 hours",
-    href: "mailto:info@move2deutschland.com",
+    detail: CONTACT.email,
+    sub: CONTACT.responseTime ?? "We reply as soon as we can",
+    href: `mailto:${CONTACT.email}`,
     external: false,
   },
   {
@@ -54,20 +58,21 @@ const contactCards: ContactCard[] = [
   {
     icon: <MapPin className="w-6 h-6" />,
     title: "Our Office",
-    detail: "Lagos, Nigeria (Consultations)",
-    sub: "Germany (Operations)",
+    detail: "Lagos, Nigeria (consultations)",
+    sub: "Germany (operations)",
   },
 ];
 
 const faqQuickLinks = [
-  "How much does the service cost?",
-  "Do I need to speak German?",
-  "What documents do I need?",
-  "How long does the process take?",
+  { label: "How much does the service cost?", id: "faq-service-cost" },
+  { label: "Do I need to speak German?", id: "faq-german-language" },
+  { label: "What documents do I need?", id: "faq-documents" },
+  { label: "How long does the process take?", id: "faq-process-time" },
 ];
 
 const subjectOptions = [
   "General Inquiry",
+  "Request a quote",
   "Study Route",
   "Opportunity Card",
   "Visa Support",
@@ -95,8 +100,9 @@ const staggerContainer = {
    ═══════════════════════════════════════════════════════ */
 
 export default function Contact() {
+  const [searchParams] = useSearchParams();
+
   useEffect(() => {
-    window.scrollTo(0, 0);
     document.title = "Contact Us | Move2Deutschland";
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {
@@ -111,9 +117,13 @@ export default function Contact() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [subject, setSubject] = useState("");
+  const [subject, setSubject] = useState(
+    searchParams.get("topic") === "quote" ? "Request a quote" : "",
+  );
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validate = (): boolean => {
@@ -130,9 +140,31 @@ export default function Contact() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validate()) setSubmitted(true);
+    if (sending || !validate()) return;
+    setSending(true);
+    setSendError(null);
+    try {
+      // Only show success once the database has confirmed the write.
+      await addDoc(collection(db, "contactSubmissions"), {
+        name: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        subject,
+        message: message.trim(),
+        status: "new",
+        createdAt: serverTimestamp(),
+      });
+      setSubmitted(true);
+    } catch (err) {
+      console.error("Contact submission failed:", err);
+      setSendError(
+        "We could not send your message. Please try again, or email us directly.",
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   /* ────────── input classes ────────── */
@@ -143,6 +175,7 @@ export default function Contact() {
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800 transition-colors duration-300">
       <Navbar isAlwaysSolid />
+      <main id="main-content" tabIndex={-1}>
 
       {/* ───────── 1. Hero Banner ───────── */}
       <section className="pt-32 pb-20 bg-prussian-blue text-white relative overflow-hidden">
@@ -205,11 +238,11 @@ export default function Contact() {
                     <CheckCircle className="w-8 h-8" />
                   </div>
                   <h3 className="text-2xl font-heading font-bold text-slate-900 ">
-                    Message Sent!
+                    Message received
                   </h3>
                   <p className="text-slate-500 max-w-sm">
-                    Thank you, {fullName.split(" ")[0]}! We've received your
-                    message and will get back to you within 24 hours.
+                    Thank you, {fullName.split(" ")[0]}. We have received your
+                    message and will reply by email.
                   </p>
                   <button
                     type="button"
@@ -233,7 +266,7 @@ export default function Contact() {
                   <h2 className="text-2xl font-heading font-bold text-slate-900 mb-1">
                     Send Us a Message
                   </h2>
-                  <p className="text-slate-500 text-sm mb-8">
+                  <p className="text-slate-700 text-sm mb-8">
                     Fill in the form below and we'll respond as soon as
                     possible.
                   </p>
@@ -267,7 +300,7 @@ export default function Contact() {
                       {errors.fullName && (
                         <p
                           id="fullName-err"
-                          className="text-red-500 text-xs mt-1"
+                          className="text-red-700 text-sm font-medium mt-1"
                         >
                           {errors.fullName}
                         </p>
@@ -296,7 +329,7 @@ export default function Contact() {
                         />
                       </div>
                       {errors.email && (
-                        <p id="email-err" className="text-red-500 text-xs mt-1">
+                        <p id="email-err" className="text-red-700 text-sm font-medium mt-1">
                           {errors.email}
                         </p>
                       )}
@@ -350,7 +383,7 @@ export default function Contact() {
                       {errors.subject && (
                         <p
                           id="subject-err"
-                          className="text-red-500 text-xs mt-1"
+                          className="text-red-700 text-sm font-medium mt-1"
                         >
                           {errors.subject}
                         </p>
@@ -378,23 +411,28 @@ export default function Contact() {
                       {errors.message && (
                         <p
                           id="message-err"
-                          className="text-red-500 text-xs mt-1"
+                          className="text-red-700 text-sm font-medium mt-1"
                         >
                           {errors.message}
                         </p>
                       )}
                     </div>
 
+                    {sendError && (
+                      <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800">
+                        {sendError}
+                      </div>
+                    )}
+
                     {/* Submit */}
-                    <motion.button
+                    <button
                       type="submit"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="w-full py-3.5 rounded-xl bg-gold text-prussian-blue font-bold text-sm flex items-center justify-center gap-2 hover:brightness-105 transition-all shadow-md cursor-pointer"
+                      disabled={sending}
+                      className="w-full min-h-12 py-3.5 rounded-xl bg-gold text-prussian-blue font-bold text-sm flex items-center justify-center gap-2 hover:bg-gold-hover transition-colors disabled:opacity-60 cursor-pointer"
                     >
-                      <Send className="w-4 h-4" />
-                      Send Message
-                    </motion.button>
+                      <Send className="w-4 h-4" aria-hidden="true" />
+                      {sending ? "Sending..." : "Send Message"}
+                    </button>
                   </form>
                 </>
               )}
@@ -422,7 +460,7 @@ export default function Contact() {
                     <p className="text-sm text-slate-700 font-medium">
                       {card.detail}
                     </p>
-                    <p className="text-xs text-slate-400 mt-0.5">{card.sub}</p>
+                    <p className="text-sm text-slate-600 mt-0.5">{card.sub}</p>
                   </div>
                   {card.href && (
                     <ArrowRight className="w-5 h-5 text-slate-300 group-hover:text-gold group-hover:translate-x-1 transition-all duration-300 shrink-0" />
@@ -452,21 +490,6 @@ export default function Contact() {
               );
             })}
 
-            {/* Extra trust message */}
-            <motion.div
-              variants={fadeUp}
-              custom={contactCards.length}
-              className="mt-2 bg-prussian-blue/5 rounded-2xl p-6 border border-prussian-blue/10 text-center"
-            >
-              <p className="text-sm text-slate-650 ">
-                🇩🇪 We've helped{" "}
-                <span className="font-bold text-prussian-blue ">500+</span>{" "}
-                candidates start their journey to Germany.{" "}
-                <span className="font-semibold text-prussian-blue ">
-                  Your story could be next.
-                </span>
-              </p>
-            </motion.div>
           </motion.div>
         </div>
       </section>
@@ -487,7 +510,7 @@ export default function Contact() {
             <h2 className="text-3xl md:text-4xl font-heading font-bold text-slate-900 ">
               Looking for quick answers?
             </h2>
-            <p className="text-slate-500 mt-3 max-w-lg mx-auto text-sm">
+            <p className="text-slate-700 mt-3 max-w-lg mx-auto text-sm">
               Check out our most commonly asked questions — or reach out
               directly using the form above.
             </p>
@@ -503,65 +526,19 @@ export default function Contact() {
             {faqQuickLinks.map((q, i) => (
               <motion.div key={i} variants={fadeUp} custom={i}>
                 <Link
-                  to="/#faq"
+                  to={`/#${q.id}`}
                   className="group flex items-center gap-4 bg-slate-50 rounded-2xl p-5 border border-slate-100 hover:border-gold/20 transition-all duration-300"
                 >
                   <div className="w-10 h-10 rounded-xl bg-gold/10 flex items-center justify-center text-gold shrink-0 group-hover:scale-110 transition-transform duration-300">
                     <HelpCircle className="w-5 h-5" />
                   </div>
                   <span className="text-sm font-medium text-slate-700 flex-1">
-                    {q}
+                    {q.label}
                   </span>
                   <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-gold group-hover:translate-x-1 transition-all duration-300 shrink-0" />
                 </Link>
               </motion.div>
             ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ───────── 4. Map Placeholder ───────── */}
-      <section className="py-24 px-6 md:px-12 bg-slate-50 ">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-10"
-          >
-            <h2 className="text-3xl md:text-4xl font-heading font-bold text-slate-900 ">
-              Find Us
-            </h2>
-            <p className="text-slate-500 mt-3 text-sm">
-              Lagos, Nigeria · Germany
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-lg h-72 md:h-96"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle, rgba(0,49,83,0.04) 1px, transparent 1px)",
-              backgroundSize: "24px 24px",
-              backgroundColor: "#f8fafc",
-            }}
-          >
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#f8fafc] ">
-              <div className="w-16 h-16 rounded-full bg-prussian-blue/5 flex items-center justify-center">
-                <MapPin className="w-7 h-7 text-prussian-blue/40 " />
-              </div>
-              <p className="text-slate-400 font-semibold text-sm">
-                Map coming soon
-              </p>
-              <p className="text-slate-350 text-xs">
-                Google Maps integration will appear here
-              </p>
-            </div>
           </motion.div>
         </div>
       </section>
@@ -590,14 +567,14 @@ export default function Contact() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              to="/auth"
+              to={authUrl({ mode: "signup", redirect: "/dashboard" })}
               className="inline-flex items-center gap-2 px-8 py-3.5 bg-gold text-prussian-blue font-bold rounded-xl hover:brightness-105 transition-all shadow-lg cursor-pointer"
             >
-              Create Free Account
+              Start application
               <ArrowRight className="w-4 h-4" />
             </Link>
             <a
-              href="https://wa.me/2348123456789?text=Hello%20Move2Deutschland"
+              href={whatsappLink("Hello Move2Deutschland")}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-8 py-3.5 bg-white/10 text-white font-bold rounded-xl border border-white/20 hover:bg-white/20 transition-all cursor-pointer"
@@ -609,6 +586,7 @@ export default function Contact() {
         </motion.div>
       </section>
 
+      </main>
       <Footer />
     </div>
   );

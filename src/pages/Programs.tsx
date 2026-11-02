@@ -29,13 +29,15 @@ import Footer from "../components/Footer";
 
 /* ───────────────────────────── data ───────────────────────────── */
 
+// Durations are typical estimates only; they depend on the applicant, universities and embassies.
+// OWNER REVIEW: confirm or remove before launch (see docs/CONTENT_REVIEW.md).
 const studyTimelineSteps = [
   {
     step: 1,
     title: "Eligibility Check",
     duration: "2 mins",
     description:
-      "Take our free quiz to assess your profile and find out if you qualify for tuition-free study in Germany.",
+      "Take our free quiz to assess your profile and see which route fits you and what may be missing.",
     icon: ClipboardCheck,
   },
   {
@@ -67,7 +69,7 @@ const studyTimelineSteps = [
     title: "Visa & Blocked Account",
     duration: "4–8 weeks",
     description:
-      "Embassy appointment prep, blocked account setup (€11,208), and financial documentation guidance.",
+      "Embassy appointment prep, blocked account setup, and financial documentation guidance. See the costs section for current proof-of-funds figures.",
     icon: Landmark,
   },
   {
@@ -148,7 +150,7 @@ export default function Programs() {
     if (metaDescription) {
       metaDescription.setAttribute(
         "content",
-        "Explore our relocate to Germany programs. Learn about the Tuition-Free Study Route and the new points-based Opportunity Card (Chancenkarte) visa pathway.",
+        "Explore our relocate to Germany programs. Learn about the study route and the points-based Opportunity Card (Chancenkarte) visa pathway.",
       );
     }
   }, []);
@@ -260,16 +262,17 @@ export default function Programs() {
                       <GraduationCap size={28} />
                     </div>
                     <h2 className="font-heading text-2xl md:text-3xl font-bold text-prussian-blue ">
-                      Study in Germany — Tuition-Free
+                      Study in Germany
                     </h2>
                   </div>
 
                   <p className="text-slate-605 leading-relaxed text-base md:text-lg mb-10 max-w-3xl">
-                    Germany's public universities charge{" "}
-                    <strong>€0 tuition</strong> for international students —
-                    including Nigerians and other African nationals. Combine a
-                    world-class education with a clear path to permanent
-                    residency and a thriving career in Europe.
+                    Many of Germany's public universities charge{" "}
+                    <strong>no tuition</strong> for international students,
+                    including Nigerians and other African nationals, though some
+                    states and programmes do charge fees. You will still need to
+                    show proof of funds and pay a semester contribution. Always
+                    check the fees and entry requirements for each programme.
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -282,10 +285,10 @@ export default function Programs() {
                         <Banknote size={28} />
                       </div>
                       <h3 className="font-heading text-lg font-bold text-prussian-blue mb-1">
-                        Zero Tuition
+                        Low or no tuition
                       </h3>
                       <p className="text-slate-550 text-sm">
-                        Public universities charge no tuition fees
+                        Many public universities charge no tuition; check each programme
                       </p>
                     </motion.div>
 
@@ -384,7 +387,7 @@ export default function Programs() {
                                 </h3>
                               </div>
                               <span className="inline-block py-1 px-3 rounded-full bg-gold/10 text-gold border border-gold/20 font-bold text-xs uppercase tracking-wider shrink-0">
-                                {item.duration}
+                                {item.duration} (typical)
                               </span>
                             </div>
                             <p className="text-slate-600 leading-relaxed text-sm md:text-base">

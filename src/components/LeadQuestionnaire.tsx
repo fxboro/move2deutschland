@@ -1,861 +1,706 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, AlertCircle, RotateCcw } from "lucide-react";
+import { GRADING_SCALES, FINANCIAL_FACTS, formatEuro } from "../content/facts";
 import {
-  ArrowRight,
-  ArrowLeft,
-  CheckCircle,
-  GraduationCap,
-  Briefcase,
-  Wallet,
-  Mail,
-  Info,
-  X,
-  ShieldAlert,
-} from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { onAuthStateChanged, fetchSignInMethodsForEmail } from "firebase/auth";
-import { collection, addDoc } from "firebase/firestore";
-import { auth, db } from "../firebase";
-import { checkIsAdmin } from "../utils/auth";
+  Answers,
+  Goal,
+  DEFAULT_SUBJECTS,
+  EMPTY_ANSWERS,
+  Errors,
+  RESULT_DISCLAIMER,
+  STORAGE_KEY,
+  STORAGE_VERSION,
+  StepId,
+  clearProgress,
+  effectiveRoute,
+  evaluate,
+  getSteps,
+  isMeaningfulProgress,
+  parseSaved,
+  validateStep,
+} from "../utils/assessment";
+import { authUrl } from "../utils/navigation";
 
-export interface SubjectGrade {
+/* ----------------------------- small widgets ---------------------------- */
+
+interface Option {
+  value: string;
+  label: string;
+  description?: string;
+}
+
+function RadioGroup(props: {
+  legend: string;
   name: string;
-  grade: string;
-}
-
-interface FormData {
-  academicStatus: string;
-  highSchoolExam: string;
-  subjects: SubjectGrade[];
-  cgpa: string;
-  bachelorProgram: string;
-  fieldOfInterest: string;
-  financialReadiness: string;
-  email: string;
-}
-
-export default function LeadQuestionnaire() {
-  const [step, setStep] = useState(() => {
-    const saved = localStorage.getItem("move2deutschland_lead_form");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        return parsed.step < 5 ? parsed.step : 1;
-      } catch (e) {
-        return 1;
-      }
-    }
-    return 1;
-  });
-
-  const [formData, setFormData] = useState<FormData>(() => {
-    const saved = localStorage.getItem("move2deutschland_lead_form");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.formData) return parsed.formData;
-      } catch (e) {}
-    }
-    return {
-      academicStatus: "",
-      highSchoolExam: "",
-      subjects: [],
-      cgpa: "",
-      bachelorProgram: "",
-      fieldOfInterest: "",
-      financialReadiness: "",
-      email: "",
-    };
-  });
-
-  const [isHighPriority, setIsHighPriority] = useState(false);
-  const [isRedirecting, setIsRedirecting] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [hasExistingAccount, setHasExistingAccount] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        const isAdminUser = await checkIsAdmin(user);
-        setIsAdmin(isAdminUser);
-      } else {
-        setIsAdmin(false);
-      }
-    });
-    return () => unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (step < 5) {
-      localStorage.setItem(
-        "move2deutschland_lead_form",
-        JSON.stringify({ step, formData }),
-      );
-    } else {
-      localStorage.removeItem("move2deutschland_lead_form");
-    }
-  }, [step, formData]);
-
-  const updateForm = <K extends keyof FormData>(
-    field: K,
-    value: FormData[K],
-  ) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const nextStep = () => setStep((prev) => Math.min(prev + 1, 5));
-  const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
-
-  const handleSubmit = async () => {
-    // Logic: High financial readiness AND CGPA > 3.5 = High Priority
-    // For High School: At least 5 subjects with A1, B2, or B3 grades.
-    let hasHighGrades = false;
-
-    if (formData.academicStatus === "High School") {
-      const highGradesCount = (formData.subjects || []).filter((sub) =>
-        ["A1", "B2", "B3"].includes(sub.grade),
-      ).length;
-      if (highGradesCount >= 5) {
-        hasHighGrades = true;
-      }
-    } else {
-      const cgpaValue = parseFloat(formData.cgpa);
-      if (!isNaN(cgpaValue) && cgpaValue >= 3.5) {
-        hasHighGrades = true;
-      }
-    }
-
-    const highPriority =
-      ["High", "Sponsor"].includes(formData.financialReadiness) &&
-      hasHighGrades;
-    setIsHighPriority(highPriority);
-    setIsSubmitting(true);
-
-    try {
-      // Check if the email already has a Firebase account
-      const signInMethods = await fetchSignInMethodsForEmail(
-        auth,
-        formData.email,
-      );
-      const accountExists = signInMethods.length > 0;
-      setHasExistingAccount(accountExists);
-
-      if (accountExists) {
-        // Queue branded assessment result email via Firestore /mail collection
-        const resultSummary = highPriority
-          ? "Based on your academic standing and financial preparedness, you have been classified as a <strong>High-Priority Candidate</strong>. Our placement team will be in touch shortly."
-          : "Based on the information you provided, you appear to be a strong match for the German tuition-free university pathway. We recommend proceeding with your full application.";
-
-        await addDoc(collection(db, "mail"), {
-          to: formData.email,
-          message: {
-            subject: highPriority
-              ? "⭐ Your Move2Deutschland Eligibility Results — High-Priority Candidate!"
-              : "📋 Your Move2Deutschland Eligibility Assessment Results",
-            html: `
-              <div style="font-family: 'Inter', Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-                <div style="background-color: #003153; padding: 30px 20px; text-align: center;">
-                  <h1 style="color: #FFD700; margin: 0; font-size: 28px; letter-spacing: -0.5px;">move<span style="color: #ffffff;">2</span>deutschland</h1>
-                </div>
-                <div style="padding: 30px 20px; background-color: #ffffff;">
-                  <h2 style="color: #003153; font-size: 22px; margin-top: 0;">Your Eligibility Assessment Results</h2>
-                  <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-                    <tr style="border-bottom: 1px solid #e2e8f0;">
-                      <td style="padding: 10px 0; font-weight: bold; color: #64748b; width: 40%;">Academic Status</td>
-                      <td style="padding: 10px 0; color: #1e293b;">${formData.academicStatus}</td>
-                    </tr>
-                    ${
-                      formData.academicStatus === "Bachelor's"
-                        ? `
-                    <tr style="border-bottom: 1px solid #e2e8f0;">
-                      <td style="padding: 10px 0; font-weight: bold; color: #64748b;">CGPA</td>
-                      <td style="padding: 10px 0; color: #1e293b;">${formData.cgpa} / 5.0</td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid #e2e8f0;">
-                      <td style="padding: 10px 0; font-weight: bold; color: #64748b;">Program</td>
-                      <td style="padding: 10px 0; color: #1e293b;">${formData.bachelorProgram}</td>
-                    </tr>
-                    `
-                        : ""
-                    }
-                    ${
-                      formData.academicStatus === "High School"
-                        ? `
-                    <tr style="border-bottom: 1px solid #e2e8f0;">
-                      <td style="padding: 10px 0; font-weight: bold; color: #64748b;">Examination</td>
-                      <td style="padding: 10px 0; color: #1e293b;">${formData.highSchoolExam}</td>
-                    </tr>
-                    `
-                        : ""
-                    }
-                    <tr style="border-bottom: 1px solid #e2e8f0;">
-                      <td style="padding: 10px 0; font-weight: bold; color: #64748b;">Field of Interest</td>
-                      <td style="padding: 10px 0; color: #1e293b;">${formData.fieldOfInterest}</td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 10px 0; font-weight: bold; color: #64748b;">Financial Readiness</td>
-                      <td style="padding: 10px 0; color: #1e293b;">${formData.financialReadiness}</td>
-                    </tr>
-                  </table>
-                  ${highPriority ? '<div style="background-color: #FFFBEB; border: 1px solid #FFD700; border-radius: 8px; padding: 12px 16px; margin: 16px 0; text-align: center;"><span style="font-weight: bold; color: #003153;">⭐ High-Priority Candidate</span></div>' : ""}
-                  <p style="font-size: 15px; line-height: 1.7; color: #475569;">${resultSummary}</p>
-                  <div style="text-align: center; margin: 30px 0;">
-                    <a href="https://move2deutschland.com/dashboard" style="display: inline-block; background-color: #FFD700; color: #003153; padding: 14px 28px; text-decoration: none; font-weight: bold; border-radius: 6px; font-size: 16px;">Complete Your Application</a>
-                  </div>
-                </div>
-                <div style="background-color: #f8fafc; padding: 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
-                  <p style="margin: 0 0 10px 0;"><strong>Move2Deutschland</strong><br>123 Education Way, Berlin, Germany 10115</p>
-                  <p style="margin: 0;">
-                    <a href="https://move2deutschland.com/privacy" style="color: #003153; text-decoration: underline;">Privacy Policy</a> |
-                    <a href="https://move2deutschland.com/preferences" style="color: #003153; text-decoration: underline;">Manage Preferences</a>
-                  </p>
-                </div>
-              </div>
-            `,
-          },
-        });
-
-        setStep(5);
-        // Redirect existing user to login after showing results
-        setTimeout(() => {
-          setIsRedirecting(true);
-          navigate("/auth");
-        }, 4000);
-      } else {
-        // No account: save quiz data to localStorage and redirect to auth
-        localStorage.setItem(
-          "move2deutschland_assessment_pending",
-          JSON.stringify({
-            formData,
-            isHighPriority: highPriority,
-            completedAt: new Date().toISOString(),
-          }),
-        );
-        setStep(5);
-        setTimeout(() => {
-          setIsRedirecting(true);
-          navigate(
-            `/auth?redirect=dashboard&email=${encodeURIComponent(formData.email)}`,
-          );
-        }, 3000);
-      }
-    } catch (error) {
-      console.error("Error checking account or sending email:", error);
-      // Fallback: save to localStorage and redirect to auth
-      localStorage.setItem(
-        "move2deutschland_assessment_pending",
-        JSON.stringify({
-          formData,
-          isHighPriority: highPriority,
-          completedAt: new Date().toISOString(),
-        }),
-      );
-      setStep(5);
-      setTimeout(() => {
-        setIsRedirecting(true);
-        navigate(
-          `/auth?redirect=dashboard&email=${encodeURIComponent(formData.email)}`,
-        );
-      }, 3000);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const slideVariants = {
-    enter: (direction: number) => ({
-      x: direction > 0 ? 50 : -50,
-      opacity: 0,
-    }),
-    center: {
-      zIndex: 1,
-      x: 0,
-      opacity: 1,
-    },
-    exit: (direction: number) => ({
-      zIndex: 0,
-      x: direction < 0 ? 50 : -50,
-      opacity: 0,
-    }),
-  };
-
-  const renderStepContent = () => {
-    switch (step) {
-      case 1:
-        return (
-          <div className="space-y-6 text-left">
-            <div className="flex items-center gap-3 mb-6 text-prussian-blue">
-              <GraduationCap className="text-gold" size={28} />
-              <h4 className="font-heading text-xl font-bold">
-                Academic Background
-              </h4>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Current Academic Status
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {["High School", "Bachelor's", "Master's"].map((status) => (
-                  <button
-                    key={status}
-                    onClick={() => {
-                      updateForm("academicStatus", status);
-                      // Clear CGPA if they switch away from Bachelor's
-                      if (status !== "Bachelor's") {
-                        updateForm("cgpa", "");
-                        updateForm("bachelorProgram", "");
-                      }
-                      if (status !== "High School") {
-                        updateForm("highSchoolExam", "");
-                        updateForm("subjects", []);
-                      } else if (
-                        !formData.subjects ||
-                        formData.subjects.length === 0
-                      ) {
-                        // Pre-fill required base subjects for High School
-                        updateForm("subjects", [
-                          { name: "Mathematics", grade: "" },
-                          { name: "English Language", grade: "" },
-                          { name: "", grade: "" },
-                          { name: "", grade: "" },
-                          { name: "", grade: "" },
-                        ]);
-                      }
-                    }}
-                    className={`py-3 px-4 rounded-xl border text-sm font-medium transition-all ${
-                      formData.academicStatus === status
-                        ? "border-prussian-blue bg-blue-50 text-prussian-blue shadow-sm"
-                        : "border-slate-200 text-slate-600 hover:border-prussian-blue/30 hover:bg-slate-50"
-                    }`}
-                  >
-                    {status}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <AnimatePresence>
-              {formData.academicStatus === "High School" && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                  animate={{ opacity: 1, height: "auto", marginTop: 24 }}
-                  exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                  className="overflow-hidden space-y-6"
+  value: string;
+  options: Option[];
+  onChange: (v: string) => void;
+  error?: string;
+  hint?: React.ReactNode;
+  columns?: 1 | 2 | 3;
+}) {
+  const { legend, name, value, options, onChange, error, hint, columns = 1 } = props;
+  const uid = useId();
+  const hintId = `${uid}-hint`;
+  const errId = `${uid}-err`;
+  const grid = columns === 3 ? "sm:grid-cols-3" : columns === 2 ? "sm:grid-cols-2" : "";
+  return (
+    <fieldset
+      className="min-w-0"
+      aria-describedby={[hint ? hintId : "", error ? errId : ""].filter(Boolean).join(" ") || undefined}
+      aria-invalid={error ? true : undefined}
+    >
+      <legend className="text-sm font-semibold text-slate-800 mb-1">{legend}</legend>
+      {hint && (
+        <p id={hintId} className="text-sm text-slate-600 mb-3 measure">
+          {hint}
+        </p>
+      )}
+      <div className={`grid grid-cols-1 gap-3 ${grid}`}>
+        {options.map((o) => {
+          const id = `${uid}-${o.value}`;
+          const checked = value === o.value;
+          return (
+            <div key={o.value}>
+              <input
+                id={id}
+                type="radio"
+                name={name}
+                value={o.value}
+                checked={checked}
+                onChange={() => onChange(o.value)}
+                className="peer sr-only"
+              />
+              <label
+                htmlFor={id}
+                className="flex items-start gap-3 min-h-11 w-full cursor-pointer rounded-xl border-2 border-slate-300 bg-white p-3.5 text-sm text-slate-800 transition-colors hover:border-prussian-blue/60 peer-checked:border-prussian-blue peer-checked:bg-blue-50 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                    checked ? "border-prussian-blue bg-prussian-blue text-white" : "border-slate-400"
+                  }`}
                 >
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      Examination Type
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {["WAEC", "NECO"].map((exam) => (
-                        <button
-                          key={exam}
-                          onClick={() => updateForm("highSchoolExam", exam)}
-                          className={`py-3 px-4 rounded-xl border text-sm font-medium transition-all ${
-                            formData.highSchoolExam === exam
-                              ? "border-prussian-blue bg-blue-50 text-prussian-blue shadow-sm"
-                              : "border-slate-200 text-slate-600 hover:border-prussian-blue/30 hover:bg-slate-50"
-                          }`}
-                        >
-                          {exam}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  {checked && <Check size={12} strokeWidth={3} />}
+                </span>
+                <span>
+                  <span className="font-medium">{o.label}</span>
+                  {o.description && <span className="mt-0.5 block text-slate-600">{o.description}</span>}
+                </span>
+              </label>
+            </div>
+          );
+        })}
+      </div>
+      {error && (
+        <p id={errId} className="mt-2 flex items-start gap-1.5 text-sm font-medium text-red-700">
+          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
 
-                  {formData.highSchoolExam && (
-                    <div className="space-y-4">
-                      <label className="block text-sm font-semibold text-slate-700 mb-2">
-                        Subjects & Grades
-                      </label>
-                      <p className="text-xs text-slate-500 mb-3 -mt-3">
-                        Enter at least 5 subjects with your grades.
-                      </p>
-                      {(formData.subjects || []).map((sub, index) => (
-                        <div key={index} className="flex gap-2 sm:gap-3">
-                          <input
-                            type="text"
-                            placeholder="Subject (e.g. Physics)"
-                            value={sub.name}
-                            onChange={(e) => {
-                              const newSubjects = [...formData.subjects];
-                              newSubjects[index].name = e.target.value;
-                              updateForm("subjects", newSubjects);
-                            }}
-                            className="flex-1 p-3 text-sm rounded-xl border border-slate-200 focus:border-prussian-blue focus:ring-prussian-blue/20 outline-none"
-                          />
-                          <select
-                            value={sub.grade}
-                            onChange={(e) => {
-                              const newSubjects = [...formData.subjects];
-                              newSubjects[index].grade = e.target.value;
-                              updateForm("subjects", newSubjects);
-                            }}
-                            className="w-[90px] sm:w-[110px] p-3 text-sm rounded-xl border border-slate-200 focus:border-prussian-blue focus:ring-prussian-blue/20 outline-none bg-white"
-                          >
-                            <option value="" disabled>
-                              Grade
-                            </option>
-                            <option value="A1">A1</option>
-                            <option value="B2">B2</option>
-                            <option value="B3">B3</option>
-                            <option value="C4">C4</option>
-                            <option value="C5">C5</option>
-                            <option value="C6">C6</option>
-                            <option value="D7">D7</option>
-                            <option value="E8">E8</option>
-                            <option value="F9">F9</option>
-                          </select>
-                          <button
-                            onClick={() => {
-                              const newSubjects = formData.subjects.filter(
-                                (_, i) => i !== index,
-                              );
-                              updateForm("subjects", newSubjects);
-                            }}
-                            className="w-10 h-10 flex items-center justify-center shrink-0 rounded-xl bg-red-50 text-red-500 hover:bg-red-100"
-                          >
-                            <X size={16} />
-                          </button>
-                        </div>
-                      ))}
-                      <button
-                        onClick={() => {
-                          updateForm("subjects", [
-                            ...(formData.subjects || []),
-                            { name: "", grade: "" },
-                          ]);
-                        }}
-                        className="text-sm font-medium text-prussian-blue hover:text-blue-800 flex items-center gap-1 mt-2 bg-blue-50/50 px-3 py-2 rounded-lg"
+function Explainer({ term, children }: { term: string; children: React.ReactNode }) {
+  return (
+    <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 measure">
+      <strong className="text-prussian-blue">{term}:</strong> {children}
+    </p>
+  );
+}
+
+const inputCls =
+  "w-full min-h-11 rounded-xl border-2 border-slate-300 bg-white p-3 text-base text-slate-900 focus:border-prussian-blue";
+const errInputCls = "border-red-600 bg-red-50";
+
+/* ------------------------------ step titles ----------------------------- */
+
+const STEP_TITLES: Record<StepId, string> = {
+  goal: "What would you like to do in Germany?",
+  background: "Which best describes you?",
+  academic: "Your academic background",
+  field: "Your field of interest",
+  qualification: "Your qualification",
+  experience: "Experience and language",
+  funds: "Proof of funds",
+};
+
+/* -------------------------------- component ----------------------------- */
+
+interface Props {
+  /** Start on a route chosen elsewhere (e.g. a pathway card). */
+  presetGoal?: Goal;
+}
+
+export default function LeadQuestionnaire({ presetGoal }: Props) {
+  const saved = useRef(
+    (() => {
+      try {
+        return parseSaved(localStorage.getItem(STORAGE_KEY));
+      } catch {
+        return null;
+      }
+    })(),
+  ).current;
+
+  const [answers, setAnswers] = useState<Answers>(() => ({
+    ...(saved?.answers ?? EMPTY_ANSWERS),
+    ...(presetGoal ? { goal: presetGoal } : {}),
+  }));
+  const [stepIndex, setStepIndex] = useState(() => {
+    if (presetGoal && presetGoal !== "unsure") return 1;
+    if (!saved) return 0;
+    const i = getSteps(saved.answers).indexOf(saved.stepId);
+    return i >= 0 ? i : 0;
+  });
+  const [errors, setErrors] = useState<Errors>({});
+  const [done, setDone] = useState(false);
+  const [announce, setAnnounce] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const shouldFocus = useRef(false);
+
+  const steps = getSteps(answers);
+  const stepId = steps[Math.min(stepIndex, steps.length - 1)];
+  const total = steps.length;
+  const route = effectiveRoute(answers);
+
+  const update = <K extends keyof Answers>(key: K, value: Answers[K]) => {
+    setAnswers((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => {
+      if (!(key in prev)) return prev;
+      const { [key as string]: _removed, ...rest } = prev;
+      return rest;
+    });
+  };
+
+  // Persist only meaningful, incomplete progress. Never write on first visit.
+  useEffect(() => {
+    try {
+      if (done || !isMeaningfulProgress(answers)) {
+        if (done) clearProgress();
+        return;
+      }
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ v: STORAGE_VERSION, stepId, answers, updatedAt: new Date().toISOString() }),
+      );
+    } catch {
+      /* storage may be blocked - the assessment still works */
+    }
+  }, [answers, stepId, done]);
+
+  // Move focus to the new heading when advancing/going back (not on first render).
+  useEffect(() => {
+    if (shouldFocus.current) {
+      headingRef.current?.focus();
+      shouldFocus.current = false;
+    }
+  }, [stepIndex, done]);
+
+  useEffect(() => {
+    setAnnounce(done ? "Your results are ready." : `Question ${stepIndex + 1} of ${total}: ${STEP_TITLES[stepId]}`);
+  }, [stepIndex, total, stepId, done]);
+
+  const goNext = () => {
+    const e = validateStep(stepId, answers);
+    setErrors(e);
+    if (Object.keys(e).length) {
+      // Focus the first invalid control for keyboard / screen-reader users.
+      requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLElement>('[data-assessment] [aria-invalid="true"] input, [data-assessment] input[aria-invalid="true"], [data-assessment] select[aria-invalid="true"]')
+          ?.focus();
+      });
+      return;
+    }
+    shouldFocus.current = true;
+    if (stepIndex >= total - 1) setDone(true);
+    else setStepIndex(stepIndex + 1);
+  };
+
+  const goBack = () => {
+    shouldFocus.current = true;
+    setErrors({});
+    if (done) setDone(false);
+    else setStepIndex(Math.max(0, stepIndex - 1));
+  };
+
+  const reset = () => {
+    clearProgress();
+    setAnswers(EMPTY_ANSWERS);
+    setErrors({});
+    setDone(false);
+    setStepIndex(0);
+    shouldFocus.current = true;
+  };
+
+  /* ------------------------------ step bodies ----------------------------- */
+
+  const renderStep = () => {
+    switch (stepId) {
+      case "goal":
+        return (
+          <RadioGroup
+            legend="Choose one"
+            name="goal"
+            value={answers.goal}
+            onChange={(v) => update("goal", v as Answers["goal"])}
+            error={errors.goal}
+            options={[
+              { value: "study", label: "Study at a German university", description: "Bachelor's, Master's or doctoral study." },
+              { value: "work", label: "Work as a skilled professional", description: "Opportunity Card (Chancenkarte) to look for work in Germany." },
+              { value: "unsure", label: "I'm not sure yet", description: "We'll ask a quick question to suggest a route." },
+            ]}
+          />
+        );
+      case "background":
+        return (
+          <RadioGroup
+            legend="Choose one"
+            name="background"
+            value={answers.background}
+            onChange={(v) => update("background", v as Answers["background"])}
+            error={errors.background}
+            options={[
+              { value: "school", label: "I have finished (or will soon finish) secondary school" },
+              { value: "degree-further", label: "I have a degree and want to study further" },
+              { value: "degree-work", label: "I have a degree or vocational training and work experience" },
+            ]}
+          />
+        );
+      case "academic":
+        return (
+          <div className="space-y-6">
+            <RadioGroup
+              legend="Current academic status"
+              name="academicStatus"
+              columns={3}
+              value={answers.academicStatus}
+              error={errors.academicStatus}
+              onChange={(v) => {
+                update("academicStatus", v as Answers["academicStatus"]);
+                if (v === "High School" && answers.subjects.length === 0) {
+                  update("subjects", DEFAULT_SUBJECTS);
+                }
+              }}
+              options={[
+                { value: "High School", label: "Secondary school" },
+                { value: "Bachelor's", label: "Bachelor's degree" },
+                { value: "Master's", label: "Master's degree" },
+              ]}
+            />
+
+            {answers.academicStatus === "High School" && (
+              <>
+                <RadioGroup
+                  legend="Examination type"
+                  name="highSchoolExam"
+                  columns={2}
+                  value={answers.highSchoolExam}
+                  error={errors.highSchoolExam}
+                  onChange={(v) => update("highSchoolExam", v as Answers["highSchoolExam"])}
+                  options={[
+                    { value: "WAEC", label: "WAEC" },
+                    { value: "NECO", label: "NECO" },
+                  ]}
+                />
+                <fieldset className="space-y-3 min-w-0">
+                  <legend className="text-sm font-semibold text-slate-800">Subjects and grades</legend>
+                  <p className="text-sm text-slate-600">Enter at least 5 subjects with your grades.</p>
+                  {answers.subjects.map((s, i) => (
+                    <div key={i} className="flex gap-2">
+                      <input
+                        type="text"
+                        aria-label={`Subject ${i + 1} name`}
+                        placeholder="Subject (e.g. Physics)"
+                        value={s.name}
+                        onChange={(e) =>
+                          update("subjects", answers.subjects.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))
+                        }
+                        className={`${inputCls} flex-1 min-w-0`}
+                      />
+                      <select
+                        aria-label={`Subject ${i + 1} grade`}
+                        value={s.grade}
+                        onChange={(e) =>
+                          update("subjects", answers.subjects.map((x, j) => (j === i ? { ...x, grade: e.target.value } : x)))
+                        }
+                        className={`${inputCls} w-24 shrink-0`}
                       >
-                        + Add Subject
+                        <option value="">Grade</option>
+                        {["A1", "B2", "B3", "C4", "C5", "C6", "D7", "E8", "F9"].map((g) => (
+                          <option key={g} value={g}>
+                            {g}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        aria-label={`Remove subject ${i + 1}`}
+                        onClick={() => update("subjects", answers.subjects.filter((_x, j) => j !== i))}
+                        className="touch-target shrink-0 rounded-xl border-2 border-slate-300 text-slate-700 hover:bg-slate-100"
+                      >
+                        <span aria-hidden="true">×</span>
                       </button>
                     </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {formData.academicStatus === "Bachelor's" && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                  animate={{ opacity: 1, height: "auto", marginTop: 24 }}
-                  exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                  className="overflow-hidden space-y-4"
-                >
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      CGPA (e.g., 3.8 on a 5.0 scale)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="1.0"
-                      max="5.0"
-                      placeholder="Enter your CGPA"
-                      value={formData.cgpa}
-                      onChange={(e) => updateForm("cgpa", e.target.value)}
-                      className={`w-full p-4 rounded-xl border focus:ring-2 outline-none transition-all font-sans ${
-                        formData.cgpa &&
-                        (parseFloat(formData.cgpa) < 1.0 ||
-                          parseFloat(formData.cgpa) > 5.0)
-                          ? "border-red-300 focus:border-red-500 focus:ring-red-500/20 bg-red-50"
-                          : "border-slate-200 focus:border-prussian-blue focus:ring-prussian-blue/20"
-                      }`}
-                    />
-                    {formData.cgpa &&
-                      (parseFloat(formData.cgpa) < 1.0 ||
-                        parseFloat(formData.cgpa) > 5.0) && (
-                        <p className="text-red-500 text-xs mt-2 font-medium">
-                          Please enter a valid CGPA between 1.0 and 5.0
-                        </p>
-                      )}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      Bachelor's Program / Course Name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. B.Sc Computer Science"
-                      value={formData.bachelorProgram}
-                      onChange={(e) =>
-                        updateForm("bachelorProgram", e.target.value)
-                      }
-                      className="w-full p-4 rounded-xl border focus:ring-2 outline-none transition-all font-sans border-slate-200 focus:border-prussian-blue focus:ring-prussian-blue/20"
-                    />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        );
-      case 2:
-        return (
-          <div className="space-y-6 text-left">
-            <div className="flex items-center gap-3 mb-6 text-prussian-blue">
-              <Briefcase className="text-gold" size={28} />
-              <h4 className="font-heading text-xl font-bold">
-                Field of Interest
-              </h4>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {[
-                "Engineering",
-                "IT & Computer Science",
-                "Healthcare & Medicine",
-                "Business & Finance",
-                "Arts & Humanities",
-                "Other",
-              ].map((field) => (
-                <button
-                  key={field}
-                  onClick={() => updateForm("fieldOfInterest", field)}
-                  className={`py-4 px-4 rounded-xl border text-sm font-medium transition-all text-left ${
-                    formData.fieldOfInterest === field
-                      ? "border-prussian-blue bg-blue-50 text-prussian-blue shadow-sm"
-                      : "border-slate-200 text-slate-600 hover:border-prussian-blue/30 hover:bg-slate-50"
-                  }`}
-                >
-                  {field}
-                </button>
-              ))}
-            </div>
-          </div>
-        );
-      case 3:
-        return (
-          <div className="space-y-6 text-left">
-            <div className="flex items-center gap-3 mb-2 text-prussian-blue">
-              <Wallet className="text-gold" size={28} />
-              <h4 className="font-heading text-xl font-bold">
-                Financial Readiness
-              </h4>
-            </div>
-            <p className="text-sm text-slate-500 mb-6 bg-slate-50 p-4 rounded-lg border border-slate-100">
-              Germany requires international students to have a blocked account
-              with{" "}
-              <div className="relative inline-block group cursor-help">
-                <span className="font-bold text-prussian-blue underline decoration-dotted decoration-slate-400">
-                  €11,904
-                </span>
-                <Info size={14} className="inline ml-1 text-slate-400 mb-0.5" />
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-slate-800 text-white text-xs rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10 shadow-xl pointer-events-none">
-                  This is the "Sperrkonto" (Blocked Account) requirement set by
-                  the German government to ensure you can cover your living
-                  expenses for the first year.
-                  <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-800"></div>
-                </div>
-              </div>{" "}
-              for their first year of living expenses.
-            </p>
-
-            <div className="space-y-3">
-              {[
-                {
-                  id: "High",
-                  label: "I have the €11,904 ready (Personal/Family funds).",
-                },
-                {
-                  id: "Sponsor",
-                  label:
-                    "I have a recognized sponsor in Germany (Verpflichtungserklärung).",
-                },
-                {
-                  id: "Saving",
-                  label: "I am actively saving towards this amount.",
-                },
-                {
-                  id: "Loan",
-                  label: "I plan to secure a student educational loan.",
-                },
-                {
-                  id: "Scholarship",
-                  label:
-                    "I require a full scholarship (e.g., DAAD) to proceed.",
-                },
-              ].map((option) => (
-                <button
-                  key={option.id}
-                  onClick={() => updateForm("financialReadiness", option.id)}
-                  className={`w-full py-4 px-5 rounded-xl border text-sm font-medium transition-all text-left flex items-center gap-3 ${
-                    formData.financialReadiness === option.id
-                      ? "border-prussian-blue bg-blue-50 text-prussian-blue shadow-sm"
-                      : "border-slate-200 text-slate-600 hover:border-prussian-blue/30 hover:bg-slate-50"
-                  }`}
-                >
-                  <div
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${formData.financialReadiness === option.id ? "border-prussian-blue" : "border-slate-300"}`}
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => update("subjects", [...answers.subjects, { name: "", grade: "" }])}
+                    className="min-h-11 rounded-lg px-3 text-sm font-semibold text-prussian-blue underline"
                   >
-                    {formData.financialReadiness === option.id && (
-                      <div className="w-2.5 h-2.5 bg-prussian-blue rounded-full"></div>
-                    )}
-                  </div>
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        );
-      case 4:
-        return (
-          <div className="space-y-6 text-left">
-            <div className="flex items-center gap-3 mb-6 text-prussian-blue">
-              <Mail className="text-gold" size={28} />
-              <h4 className="font-heading text-xl font-bold">
-                Where should we send your results?
-              </h4>
-            </div>
+                    + Add subject
+                  </button>
+                  {errors.subjects && (
+                    <p className="flex items-start gap-1.5 text-sm font-medium text-red-700">
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      {errors.subjects}
+                    </p>
+                  )}
+                </fieldset>
+              </>
+            )}
 
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                  <Mail size={18} />
-                </div>
-                <input
-                  type="email"
-                  placeholder="you@example.com"
-                  value={formData.email}
-                  onChange={(e) => updateForm("email", e.target.value)}
-                  className={`w-full pl-11 p-4 rounded-xl border focus:ring-2 outline-none transition-all font-sans ${
-                    formData.email &&
-                    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
-                      ? "border-red-300 focus:border-red-500 focus:ring-red-500/20 bg-red-50"
-                      : "border-slate-200 focus:border-prussian-blue focus:ring-prussian-blue/20"
-                  }`}
+            {(answers.academicStatus === "Bachelor's" || answers.academicStatus === "Master's") && (
+              <>
+                <Explainer term="CGPA">
+                  Cumulative Grade Point Average: your overall average across the whole degree. Universities use different
+                  scales, so tell us which one yours uses.
+                </Explainer>
+                <RadioGroup
+                  legend="Grading scale"
+                  name="gradingScale"
+                  value={answers.gradingScale}
+                  error={errors.gradingScale}
+                  onChange={(v) => update("gradingScale", v as Answers["gradingScale"])}
+                  options={GRADING_SCALES.map((s) => ({ value: s.id, label: s.label }))}
                 />
-              </div>
-              {formData.email &&
-              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email) ? (
-                <p className="text-red-500 text-xs mt-2 font-medium">
-                  Please enter a valid email address
-                </p>
-              ) : (
-                <p className="text-xs text-slate-400 mt-3">
-                  We'll send your eligibility report and next steps to your
-                  email.
-                </p>
-              )}
-            </div>
-          </div>
-        );
-      case 5:
-        return (
-          <div className="py-8 text-center space-y-6">
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 200, damping: 20 }}
-              className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6"
-            >
-              <CheckCircle size={40} />
-            </motion.div>
-
-            <h4 className="font-heading text-2xl font-bold text-prussian-blue">
-              Profile Analyzed!
-            </h4>
-
-            {hasExistingAccount ? (
-              <p className="text-slate-600 max-w-sm mx-auto">
-                Your eligibility results have been sent to{" "}
-                <strong>{formData.email}</strong>. Check your inbox for your
-                detailed assessment report.
-              </p>
-            ) : (
-              <p className="text-slate-600 max-w-sm mx-auto">
-                You are a great fit for the German tuition-free program. Create
-                your free account to unlock your full assessment report.
-              </p>
-            )}
-
-            {isHighPriority && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="inline-block bg-gold/20 border border-gold text-prussian-blue font-bold px-4 py-2 rounded-full text-sm mt-4"
-              >
-                ⭐ High-Priority Candidate Tagged
-              </motion.div>
-            )}
-
-            <div className="mt-8 pt-6 border-t border-slate-100">
-              {isRedirecting ? (
-                <div className="flex items-center justify-center gap-2 text-prussian-blue font-medium">
-                  <div className="w-5 h-5 border-2 border-prussian-blue border-t-transparent rounded-full animate-spin"></div>
-                  {hasExistingAccount
-                    ? "Redirecting to Sign In..."
-                    : "Redirecting to Create Account..."}
+                <div>
+                  <label htmlFor="cgpa" className="mb-1 block text-sm font-semibold text-slate-800">
+                    Your CGPA or average
+                  </label>
+                  <input
+                    id="cgpa"
+                    type="text"
+                    inputMode="decimal"
+                    value={answers.cgpa}
+                    onChange={(e) => update("cgpa", e.target.value)}
+                    aria-invalid={errors.cgpa ? true : undefined}
+                    aria-describedby={errors.cgpa ? "cgpa-err" : "cgpa-hint"}
+                    className={`${inputCls} ${errors.cgpa ? errInputCls : ""}`}
+                  />
+                  {errors.cgpa ? (
+                    <p id="cgpa-err" className="mt-2 flex items-start gap-1.5 text-sm font-medium text-red-700">
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      {errors.cgpa}
+                    </p>
+                  ) : (
+                    <p id="cgpa-hint" className="mt-2 text-sm text-slate-600">
+                      {answers.gradingScale
+                        ? `Enter a value for the ${answers.gradingScale === "percent" ? "percentage" : answers.gradingScale} scale.`
+                        : "Choose a grading scale first."}
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <p className="text-sm text-slate-500">
-                  {hasExistingAccount
-                    ? "Preparing your personalized dashboard..."
-                    : "Setting up your account..."}
-                </p>
-              )}
-            </div>
+                <div>
+                  <label htmlFor="programName" className="mb-1 block text-sm font-semibold text-slate-800">
+                    Programme or course name
+                  </label>
+                  <input
+                    id="programName"
+                    type="text"
+                    placeholder="e.g. B.Sc Computer Science"
+                    value={answers.programName}
+                    onChange={(e) => update("programName", e.target.value)}
+                    aria-invalid={errors.programName ? true : undefined}
+                    aria-describedby={errors.programName ? "programName-err" : undefined}
+                    className={`${inputCls} ${errors.programName ? errInputCls : ""}`}
+                  />
+                  {errors.programName && (
+                    <p id="programName-err" className="mt-2 flex items-start gap-1.5 text-sm font-medium text-red-700">
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      {errors.programName}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         );
-      default:
-        return null;
+      case "field":
+        return (
+          <RadioGroup
+            legend="Choose the closest match"
+            name="fieldOfInterest"
+            columns={2}
+            value={answers.fieldOfInterest}
+            error={errors.fieldOfInterest}
+            onChange={(v) => update("fieldOfInterest", v)}
+            options={["Engineering", "IT & Computer Science", "Healthcare & Medicine", "Business & Finance", "Arts & Humanities", "Other"].map(
+              (f) => ({ value: f, label: f }),
+            )}
+          />
+        );
+      case "qualification":
+        return (
+          <div className="space-y-6">
+            <RadioGroup
+              legend="Highest qualification"
+              name="workQualification"
+              value={answers.workQualification}
+              error={errors.workQualification}
+              onChange={(v) => update("workQualification", v as Answers["workQualification"])}
+              options={[
+                { value: "degree", label: "University degree" },
+                { value: "vocational", label: "Vocational training (at least 2 years)" },
+                { value: "none", label: "Neither of these" },
+              ]}
+            />
+            <Explainer term="Qualification recognition">
+              German authorities check that your degree or training is equivalent to a German one. It is usually required for
+              the Opportunity Card and can take time, so it is often the first step.
+            </Explainer>
+            <RadioGroup
+              legend="Status of your qualification recognition"
+              name="qualificationRecognition"
+              value={answers.qualificationRecognition}
+              error={errors.qualificationRecognition}
+              onChange={(v) => update("qualificationRecognition", v as Answers["qualificationRecognition"])}
+              options={[
+                { value: "recognised", label: "Recognised" },
+                { value: "in-progress", label: "Application in progress" },
+                { value: "not-started", label: "Not started" },
+                { value: "unsure", label: "I'm not sure what this is" },
+              ]}
+            />
+          </div>
+        );
+      case "experience":
+        return (
+          <div className="space-y-6">
+            <RadioGroup
+              legend="Years of relevant work experience"
+              name="experience"
+              value={answers.experience}
+              error={errors.experience}
+              onChange={(v) => update("experience", v as Answers["experience"])}
+              options={[
+                { value: "lt2", label: "Less than 2 years" },
+                { value: "2to5", label: "2 to 5 years" },
+                { value: "5plus", label: "More than 5 years" },
+              ]}
+            />
+            <RadioGroup
+              legend="German language level"
+              name="germanLevel"
+              value={answers.germanLevel}
+              error={errors.germanLevel}
+              onChange={(v) => update("germanLevel", v as Answers["germanLevel"])}
+              options={[
+                { value: "none", label: "No German yet" },
+                { value: "a1a2", label: "A1-A2 (beginner)" },
+                { value: "b1plus", label: "B1 or higher" },
+              ]}
+            />
+          </div>
+        );
+      case "funds": {
+        const amount = route === "work" ? FINANCIAL_FACTS.opportunityCardYearly.amount : FINANCIAL_FACTS.studyBlockedAccountYearly.amount;
+        return (
+          <div className="space-y-6">
+            <Explainer term="Blocked account (Sperrkonto)">
+              A German bank account that holds money you must show for living costs and from which you can withdraw only a
+              fixed amount each month. The required total is set by the German authorities and changes over time. For this
+              route it is currently about {formatEuro(amount)} for 12 months; confirm the latest figure before paying anything.
+            </Explainer>
+            <RadioGroup
+              legend="Which best describes your situation?"
+              name="financialReadiness"
+              value={answers.financialReadiness}
+              error={errors.financialReadiness}
+              onChange={(v) => update("financialReadiness", v as Answers["financialReadiness"])}
+              options={[
+                { value: "ready", label: "I can show the required amount from personal or family funds" },
+                { value: "sponsor", label: "I have a sponsor in Germany (declaration of commitment)" },
+                { value: "saving", label: "I am saving towards it" },
+                ...(route === "study" ? [{ value: "loan", label: "I plan to take an education loan" }] : []),
+                ...(route === "study" ? [{ value: "scholarship", label: "I need a scholarship to proceed" }] : []),
+                { value: "unsure", label: "I'm not sure yet" },
+              ]}
+            />
+          </div>
+        );
+      }
     }
   };
 
-  const isStepValid = () => {
-    switch (step) {
-      case 1: {
-        if (formData.academicStatus === "Bachelor's") {
-          const cgpaNum = parseFloat(formData.cgpa);
-          const isCgpaValid =
-            !isNaN(cgpaNum) && cgpaNum >= 1.0 && cgpaNum <= 5.0;
-          return isCgpaValid && (formData.bachelorProgram || "").trim() !== "";
-        } else if (formData.academicStatus === "High School") {
-          if (!formData.highSchoolExam) return false;
-          // Must have at least 5 populated subjects
-          const validSubjects = (formData.subjects || []).filter(
-            (s) => s.name.trim() !== "" && s.grade !== "",
-          );
-          return validSubjects.length >= 5;
-        }
-        return formData.academicStatus !== "";
-      }
-      case 2:
-        return formData.fieldOfInterest !== "";
-      case 3:
-        return formData.financialReadiness !== "";
-      case 4: {
-        // Validate email address format
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(formData.email);
-      }
-      default:
-        return true;
-    }
-  };
+  /* ------------------------------ results view ---------------------------- */
 
-  if (isAdmin) {
+  const result = done ? evaluate(answers) : null;
+
+  if (done && result) {
+    const primary =
+      result.route === "work"
+        ? { to: "/opportunity-card", label: "Continue to the Opportunity Card points check" }
+        : { to: authUrl({ mode: "signup", redirect: "/dashboard", route: "study" }), label: "Create a free account to continue your application" };
     return (
-      <div className="bg-white/90 backdrop-blur-2xl rounded-2xl shadow-2xl [0_20px_50px_rgba(0,0,0,0.5)] p-8 border border-slate-100 text-center space-y-6 max-w-lg mx-auto transition-all">
-        <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto border border-amber-200/50">
-          <ShieldAlert size={32} />
+      <div data-assessment className="rounded-2xl border border-slate-200 bg-white p-5 md:p-8 shadow-md">
+        <p role="status" className="sr-only">
+          {announce}
+        </p>
+        <div className="mb-4 flex items-center gap-2 text-prussian-blue">
+          <CheckCircle2 size={24} className="text-gold" aria-hidden="true" />
+          <span className="text-sm font-bold uppercase tracking-wide">Your suggested route</span>
         </div>
-        <div className="space-y-2">
-          <h3 className="font-heading text-2xl font-bold text-prussian-blue ">
-            Admin Access Restricted
-          </h3>
-          <p className="text-slate-600 text-sm leading-relaxed">
-            You are currently signed in as an **Administrator**. Administrators
-            are not permitted to submit candidate eligibility applications or
-            take the assessment test.
-          </p>
+        <h3 ref={headingRef} tabIndex={-1} className="font-heading text-h3 font-bold text-prussian-blue">
+          {result.headline}
+        </h3>
+        <p className="mt-3 text-slate-700 measure">{result.summary}</p>
+
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <section aria-labelledby="res-strengths">
+            <h4 id="res-strengths" className="font-bold text-prussian-blue">
+              What looks good
+            </h4>
+            <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-slate-700">
+              {result.strengths.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          </section>
+          <section aria-labelledby="res-missing">
+            <h4 id="res-missing" className="font-bold text-prussian-blue">
+              What may be missing
+            </h4>
+            <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-slate-700">
+              {result.missing.length ? result.missing.map((s) => <li key={s}>{s}</li>) : <li>Nothing obvious from these answers.</li>}
+            </ul>
+          </section>
         </div>
-        <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3 justify-center">
-          <button
-            onClick={() => navigate("/admin")}
-            className="bg-prussian-blue text-white font-bold py-3 px-6 rounded-xl hover:bg-prussian-blue/90 shadow-md transition-all text-sm cursor-pointer "
+
+        <section aria-labelledby="res-next" className="mt-6">
+          <h4 id="res-next" className="font-bold text-prussian-blue">
+            Suggested next steps
+          </h4>
+          <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+            {result.nextSteps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </section>
+
+        <p className="mt-6 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{RESULT_DISCLAIMER}</p>
+
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <Link
+            to={primary.to}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gold px-6 py-3 font-bold text-prussian-blue hover:bg-gold-hover"
           >
-            Go to Admin Panel
+            {primary.label} <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/contact?topic=quote"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-prussian-blue px-6 py-3 font-bold text-prussian-blue hover:bg-blue-50"
+          >
+            Request a quote
+          </Link>
+          <button
+            type="button"
+            onClick={goBack}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-3 font-semibold text-slate-700 underline"
+          >
+            <ArrowLeft size={16} aria-hidden="true" /> Change my answers
           </button>
         </div>
+        <p className="mt-4 text-xs text-slate-600">
+          No account is needed to see this result. Nothing from this check has been sent to us.
+        </p>
       </div>
     );
   }
 
-  return (
-    <div className="bg-white/90 backdrop-blur-2xl rounded-2xl shadow-2xl [0_20px_50px_rgba(0,0,0,0.5)] p-5 md:p-8 border border-slate-100 relative overflow-hidden flex flex-col transition-all">
-      {/* Progress Bar */}
-      {step < 5 && (
-        <div className="mb-8">
-          <div className="flex justify-between text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">
-            <span>Step {step} of 4</span>
-            <span>{Math.round((step / 4) * 100)}%</span>
-          </div>
-          <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-gold"
-              initial={{ width: 0 }}
-              animate={{ width: `${(step / 4) * 100}%` }}
-              transition={{ duration: 0.3 }}
-            />
-          </div>
-        </div>
-      )}
+  /* ------------------------------ question view --------------------------- */
 
-      {/* Form Content with Animation */}
-      <div className="flex-grow">
-        <AnimatePresence mode="wait" custom={1}>
-          <motion.div
-            key={step}
-            custom={1}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ type: "tween", ease: "easeInOut", duration: 0.3 }}
-            className="w-full"
-          >
-            {renderStepContent()}
-          </motion.div>
-        </AnimatePresence>
+  const pct = Math.round(((stepIndex + 1) / total) * 100);
+  const hasErrors = Object.keys(errors).length > 0;
+
+  return (
+    <div data-assessment className="rounded-2xl border border-slate-200 bg-white p-5 md:p-8 shadow-md">
+      <p role="status" className="sr-only">
+        {announce}
+      </p>
+
+      <div className="mb-6">
+        <div className="mb-2 flex justify-between text-sm font-semibold text-slate-700">
+          <span>
+            Question {stepIndex + 1} of {total}
+          </span>
+          <span aria-hidden="true">{pct}%</span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Assessment progress"
+          aria-valuemin={1}
+          aria-valuemax={total}
+          aria-valuenow={stepIndex + 1}
+          aria-valuetext={`Question ${stepIndex + 1} of ${total}`}
+          className="h-2 w-full overflow-hidden rounded-full bg-slate-200"
+        >
+          <div className="h-full bg-prussian-blue transition-[width] duration-300" style={{ width: `${pct}%` }} />
+        </div>
       </div>
 
-      {/* Navigation Buttons */}
-      {step < 5 && (
-        <div className="mt-6 flex justify-between items-center pt-4 border-t border-slate-100">
-          <button
-            onClick={prevStep}
-            disabled={step === 1}
-            className={`flex items-center gap-2 px-4 py-2 font-medium transition-colors ${
-              step === 1
-                ? "text-slate-300 cursor-not-allowed"
-                : "text-slate-500 hover:text-prussian-blue"
-            }`}
-          >
-            <ArrowLeft size={18} /> Back
-          </button>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          goNext();
+        }}
+      >
+        <h3 ref={headingRef} tabIndex={-1} className="font-heading text-h3 font-bold text-prussian-blue mb-4">
+          {STEP_TITLES[stepId]}
+        </h3>
 
-          {step < 4 ? (
-            <button
-              onClick={nextStep}
-              disabled={!isStepValid()}
-              className={`flex items-center gap-2 px-6 py-3 rounded-full font-bold transition-all ${
-                isStepValid()
-                  ? "bg-prussian-blue text-white hover:bg-prussian-blue/90 shadow-md hover:shadow-lg hover:-translate-y-0.5"
-                  : "bg-slate-100 text-slate-400 cursor-not-allowed"
-              }`}
-            >
-              Next <ArrowRight size={18} />
-            </button>
-          ) : (
-            <button
-              onClick={handleSubmit}
-              disabled={!isStepValid() || isSubmitting}
-              className={`flex items-center gap-2 px-8 py-3 rounded-full font-bold transition-all ${
-                isStepValid() && !isSubmitting
-                  ? "bg-gold text-prussian-blue hover:bg-yellow-400 shadow-[0_4px_14px_rgba(255,204,0,0.4)] hover:shadow-[0_6px_20px_rgba(255,204,0,0.6)] hover:-translate-y-0.5"
-                  : "bg-slate-100 text-slate-400 cursor-not-allowed"
-              }`}
-            >
-              {isSubmitting ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-prussian-blue border-t-transparent rounded-full animate-spin"></div>
-                  Checking...
-                </>
-              ) : (
-                "See My Results"
-              )}
-            </button>
-          )}
+        {hasErrors && (
+          <div role="alert" className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800">
+            Please fix the highlighted question{Object.keys(errors).length > 1 ? "s" : ""} to continue.
+          </div>
+        )}
+
+        {renderStep()}
+
+        <div className="mt-8 flex items-center justify-between gap-3 border-t border-slate-200 pt-5">
+          <button
+            type="button"
+            onClick={goBack}
+            disabled={stepIndex === 0}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold text-slate-700 hover:text-prussian-blue disabled:cursor-not-allowed disabled:text-slate-400"
+          >
+            <ArrowLeft size={18} aria-hidden="true" /> Back
+          </button>
+          <button
+            type="submit"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-prussian-blue px-7 py-3 font-bold text-white hover:bg-prussian-blue-light"
+          >
+            {stepIndex >= total - 1 ? "See my result" : "Next"} <ArrowRight size={18} aria-hidden="true" />
+          </button>
         </div>
-      )}
+      </form>
+
+      <div className="mt-5 flex flex-col gap-2 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+        <p className="measure">
+          Your answers are saved in this browser only, so you can resume later. We do not ask for your name or email here.
+        </p>
+        <button
+          type="button"
+          onClick={reset}
+          className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 font-semibold text-slate-700 underline sm:self-auto"
+        >
+          <RotateCcw size={14} aria-hidden="true" /> Clear my answers
+        </button>
+      </div>
     </div>
   );
 }

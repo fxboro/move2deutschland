@@ -1,73 +1,26 @@
 import React from "react";
-import { Award } from "lucide-react";
+import { APPROVED_PARTNERS } from "../content/facts";
 
-const universities = [
-  { name: "TU München (TUM)", type: "Excellence Uni" },
-  { name: "RWTH Aachen", type: "Top Engineering" },
-  { name: "Heidelberg University", type: "Classic Elite" },
-  { name: "HU Berlin", type: "Sciences & Tech" },
-  { name: "LMU München", type: "Excellence Uni" },
-  { name: "Universität Stuttgart", type: "TU9 Member" },
-  { name: "Universität Köln", type: "Excellence Cluster" },
-  { name: "Universität Freiburg", type: "Research Leader" },
-];
-
+/**
+ * Lists institutions only when a partnership has been confirmed by the owner.
+ * Static (non-scrolling) so it respects reduced-motion and needs no pause control.
+ */
 export default function PartnerMarquee() {
-  const displayUnis = [...universities, ...universities];
-
+  if (APPROVED_PARTNERS.length === 0) return null;
   return (
-    <div className="py-10 bg-slate-100/50 border-y border-slate-200/60 overflow-hidden relative w-full">
-      <style>{`
-        @keyframes marqueeScroll {
-          0% {
-            transform: translateX(0);
-          }
-          100% {
-            transform: translateX(-50%);
-          }
-        }
-        .marquee-container {
-          display: flex;
-          width: max-content;
-          animation: marqueeScroll 25s linear infinite;
-        }
-        .marquee-container:hover {
-          animation-play-state: paused;
-        }
-      `}</style>
-
-      <div className="max-w-7xl mx-auto px-6 mb-4 text-center">
-        <p className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
-          Enter Tuition-Free Programmes at World-Class Institutions
-        </p>
-      </div>
-
-      <div className="relative w-full flex overflow-x-hidden">
-        {/* Soft fading overlays on left and right */}
-        <div className="absolute left-0 top-0 bottom-0 w-16 md:w-32 bg-gradient-to-r from-slate-50 to-transparent z-10 pointer-events-none"></div>
-        <div className="absolute right-0 top-0 bottom-0 w-16 md:w-32 bg-gradient-to-l from-slate-50 to-transparent z-10 pointer-events-none"></div>
-
-        <div className="marquee-container gap-6 px-4">
-          {displayUnis.map((uni, idx) => (
-            <div
-              key={idx}
-              className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl py-3 px-6 shadow-sm hover:shadow-md transition-shadow shrink-0 cursor-pointer"
-            >
-              <div className="w-8 h-8 rounded-lg bg-gold/10 flex items-center justify-center text-gold">
-                <Award size={18} />
-              </div>
-              <div>
-                <h4 className="font-bold text-sm text-slate-800 ">
-                  {uni.name}
-                </h4>
-                <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                  {uni.type}
-                </p>
-              </div>
-            </div>
+    <section aria-labelledby="partners-heading" className="border-y border-slate-200 bg-slate-100/60 py-8">
+      <div className="container-page text-center">
+        <h2 id="partners-heading" className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+          Confirmed partner institutions
+        </h2>
+        <ul className="m-0 flex list-none flex-wrap justify-center gap-3 p-0">
+          {APPROVED_PARTNERS.map((p) => (
+            <li key={p} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800">
+              {p}
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
-    </div>
+    </section>
   );
 }

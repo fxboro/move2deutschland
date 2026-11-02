@@ -80,6 +80,15 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
+    match /newsletterSubscribers/{subscriberId} {
+      // Anyone can subscribe, but only with a bounded, well-formed email.
+      allow create: if request.resource.data.keys().hasOnly(['email', 'source', 'createdAt'])
+                    && request.resource.data.email is string
+                    && request.resource.data.email.size() <= 254
+                    && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$');
+      allow read, update: if isCounselor();
+      allow delete: if isSuperAdmin();
+    }
     match /testimonials/{testimonialId} {
       // Public can read approved testimonials. Staff can read all.
       allow read: if resource.data.approved == true || isStaff();

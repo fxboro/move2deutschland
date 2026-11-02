@@ -43,6 +43,7 @@ import {
 } from "firebase/firestore";
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { useToast } from "../components/Toast";
+import { FINANCIAL_FACTS, formatEuro } from "../content/facts";
 
 export default function Dashboard() {
   const [user, setUser] = useState<FirebaseUser | null>(null);
@@ -1785,7 +1786,7 @@ export default function Dashboard() {
                     Select Readiness
                   </option>
                   <option value="High" className="bg-white text-slate-900 ">
-                    I have the €11,904 ready
+                    I have the required funds ready (~{formatEuro(FINANCIAL_FACTS.studyBlockedAccountYearly.amount)})
                   </option>
                   <option value="Sponsor" className="bg-white text-slate-900 ">
                     I have a sponsor in Germany

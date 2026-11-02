@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Mail,
@@ -22,6 +22,10 @@ import { auth, googleProvider } from "../firebase";
 import Logo from "../components/Logo";
 import { checkIsAdmin, ensureUserDocumentExists } from "../utils/auth";
 import { useToast } from "../components/Toast";
+import {
+  resolvePostAuthPath,
+  rememberPostAuthPath,
+} from "../utils/navigation";
 
 // Helper function to sanitize Firebase Auth error codes into friendly user messages
 function getAuthErrorMessage(err: any): string {
@@ -73,7 +77,9 @@ function getAuthErrorMessage(err: any): string {
 }
 
 export default function Auth() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [searchParams] = useSearchParams();
+  // "Start application" links arrive with ?mode=signup; "Log in" links with ?mode=login.
+  const [isLogin, setIsLogin] = useState(searchParams.get("mode") !== "signup");
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -84,6 +90,18 @@ export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
+  const postAuthPath = resolvePostAuthPath(searchParams.toString());
+
+  const goAfterAuth = (verified: boolean, isAdmin: boolean) => {
+    if (!verified) {
+      rememberPostAuthPath(postAuthPath);
+      navigate("/verify-email");
+    } else if (isAdmin) {
+      navigate("/admin");
+    } else {
+      navigate(postAuthPath);
+    }
+  };
 
   useEffect(() => {
     if (isForgotPassword) {
@@ -164,14 +182,9 @@ export default function Auth() {
           password,
         );
         if (userCredential.user.emailVerified) {
-          const isAdmin = await checkIsAdmin(userCredential.user);
-          if (isAdmin) {
-            navigate("/admin");
-          } else {
-            navigate("/dashboard");
-          }
+          goAfterAuth(true, await checkIsAdmin(userCredential.user));
         } else {
-          navigate("/verify-email");
+          goAfterAuth(false, false);
         }
       } else {
         const userCredential = await createUserWithEmailAndPassword(
@@ -186,7 +199,7 @@ export default function Auth() {
             displayName: name,
           } as any);
           await sendEmailVerification(userCredential.user);
-          navigate("/verify-email");
+          goAfterAuth(false, false);
         }
       }
     } catch (err: any) {
@@ -210,14 +223,9 @@ export default function Auth() {
         await ensureUserDocumentExists(result.user);
       }
       if (result.user.emailVerified) {
-        const isAdmin = await checkIsAdmin(result.user);
-        if (isAdmin) {
-          navigate("/admin");
-        } else {
-          navigate("/dashboard");
-        }
+        goAfterAuth(true, await checkIsAdmin(result.user));
       } else {
-        navigate("/verify-email");
+        goAfterAuth(false, false);
       }
     } catch (err: any) {
       setError(getAuthErrorMessage(err));

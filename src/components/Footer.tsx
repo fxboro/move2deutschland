@@ -1,5 +1,5 @@
-import React from "react";
-import { Link, useLocation } from "react-router-dom";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Facebook,
   Twitter,
@@ -13,33 +13,39 @@ import {
   MessageSquare,
 } from "lucide-react";
 import Logo from "./Logo";
-import { useToast } from "./Toast";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "../firebase";
+import { CONTACT } from "../content/facts";
 
 export default function Footer() {
-  const location = useLocation();
   const currentYear = new Date().getFullYear();
-  const toast = useToast();
 
-  const handleNavClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    targetId: string,
-  ) => {
-    if (targetId.startsWith("#") && location.pathname === "/") {
-      e.preventDefault();
-      const element = document.getElementById(targetId.substring(1));
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth" });
-      }
+
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error" | "invalid">("idle");
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      setStatus("invalid");
+      return;
+    }
+    setStatus("loading");
+    try {
+      // Success is shown only after the database confirms the write.
+      await addDoc(collection(db, "newsletterSubscribers"), {
+        email: value,
+        source: "footer",
+        createdAt: serverTimestamp(),
+      });
+      setEmail("");
+      setStatus("success");
+    } catch (err) {
+      console.error("Newsletter subscription failed:", err);
+      setStatus("error");
     }
   };
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast.success(
-      "Thank you for subscribing to our newsletter! We will keep you updated.",
-    );
-  };
-
   return (
     <footer className="bg-slate-900 border-t border-slate-800 text-slate-400 pt-16 pb-8 px-6 md:px-12 relative overflow-hidden">
       {/* Decorative background grid */}
@@ -50,40 +56,30 @@ export default function Footer() {
         <div className="lg:col-span-4 flex flex-col gap-6">
           <Logo size="xl" variant="light" />
           <p className="text-slate-300 text-base leading-relaxed max-w-sm">
-            Empowering African and Nigerian candidates to transition to
-            tuition-free education and high-paying careers in Germany. The
-            smart, reliable pathway to Europe.
+            An advisory service helping applicants from Nigeria and across Africa
+            explore study and skilled-worker routes to Germany. We are not a
+            university or a government authority.
           </p>
-          <div className="flex gap-4">
-            <a
-              href="#"
-              className="w-10 h-10 rounded-full bg-slate-800 hover:bg-gold hover:text-prussian-blue flex items-center justify-center text-slate-300 transition-all duration-300"
-              aria-label="Facebook"
-            >
-              <Facebook size={18} />
-            </a>
-            <a
-              href="#"
-              className="w-10 h-10 rounded-full bg-slate-800 hover:bg-gold hover:text-prussian-blue flex items-center justify-center text-slate-300 transition-all duration-300"
-              aria-label="Twitter"
-            >
-              <Twitter size={18} />
-            </a>
-            <a
-              href="#"
-              className="w-10 h-10 rounded-full bg-slate-800 hover:bg-gold hover:text-prussian-blue flex items-center justify-center text-slate-300 transition-all duration-300"
-              aria-label="LinkedIn"
-            >
-              <Linkedin size={18} />
-            </a>
-            <a
-              href="#"
-              className="w-10 h-10 rounded-full bg-slate-800 hover:bg-gold hover:text-prussian-blue flex items-center justify-center text-slate-300 transition-all duration-300"
-              aria-label="Instagram"
-            >
-              <Instagram size={18} />
-            </a>
-          </div>
+          {CONTACT.social.length > 0 && (
+            <ul className="flex gap-3 list-none p-0 m-0">
+              {CONTACT.social.map((s) => {
+                const Icon = { Facebook, Twitter, LinkedIn: Linkedin, Instagram }[s.label];
+                return (
+                  <li key={s.label}>
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${s.label} (opens in a new tab)`}
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-800 text-slate-100 hover:bg-gold hover:text-prussian-blue"
+                    >
+                      <Icon size={18} aria-hidden="true" />
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
 
         {/* Column 2: Programs */}
@@ -144,7 +140,6 @@ export default function Footer() {
             <li>
               <Link
                 to="/#faq"
-                onClick={(e) => handleNavClick(e, "#faq")}
                 className="hover:text-gold transition-colors duration-200 text-sm"
               >
                 FAQs
@@ -172,29 +167,50 @@ export default function Footer() {
               guidance.
             </p>
           </div>
-          <form onSubmit={handleSubscribe} className="flex gap-2">
-            <input
-              type="email"
-              placeholder="Enter your email"
-              required
-              className="bg-slate-800 text-white placeholder-slate-500 border border-slate-700 focus:border-gold focus:outline-none px-4 py-2.5 rounded-xl text-sm flex-grow transition-all"
-            />
-            <button
-              type="submit"
-              className="bg-gold hover:bg-yellow-400 text-prussian-blue font-bold px-4 py-2.5 rounded-xl transition-all duration-300 flex items-center justify-center shrink-0"
-              aria-label="Subscribe"
-            >
-              <Send size={16} />
-            </button>
-          </form>
-          <div className="flex flex-col gap-3.5 mt-2">
+          <form onSubmit={handleSubscribe} noValidate className="flex flex-col gap-2">
+            <label htmlFor="newsletter-email" className="sr-only">
+              Email address for updates
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="newsletter-email"
+                type="email"
+                autoComplete="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (status !== "loading") setStatus("idle");
+                }}
+                aria-invalid={status === "invalid" || undefined}
+                aria-describedby="newsletter-status"
+                className="min-h-11 flex-grow rounded-xl border border-slate-600 bg-slate-800 px-4 py-2.5 text-sm text-white placeholder-slate-400"
+              />
+              <button
+                type="submit"
+                disabled={status === "loading"}
+                className="min-h-11 shrink-0 rounded-xl bg-gold px-4 py-2.5 font-bold text-prussian-blue hover:bg-gold-hover disabled:opacity-60"
+              >
+                {status === "loading" ? "Sending..." : "Subscribe"}
+              </button>
+            </div>
+            <p id="newsletter-status" role="status" className="min-h-5 text-sm">
+              {status === "invalid" && <span className="text-red-300">Enter a valid email address.</span>}
+              {status === "error" && (
+                <span className="text-red-300">We could not subscribe you just now. Please try again later.</span>
+              )}
+              {status === "success" && (
+                <span className="text-emerald-300">You are subscribed. Thank you.</span>
+              )}
+            </p>
+          </form>          <div className="flex flex-col gap-3.5 mt-2">
             <div className="flex items-center gap-3 text-sm text-slate-300">
               <Mail size={16} className="text-gold" />
-              <span>info@move2deutschland.com</span>
+              <a href={`mailto:${CONTACT.email}`} className="hover:text-gold">{CONTACT.email}</a>
             </div>
             <div className="flex items-center gap-3 text-sm text-slate-300">
               <Phone size={16} className="text-gold" />
-              <span>+234 812 345 6789</span>
+              <span>{CONTACT.whatsapp.display}</span>
             </div>
           </div>
         </div>

@@ -26,6 +26,8 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { checkIsAdmin } from "../utils/auth";
 import { useToast } from "../components/Toast";
+import { FINANCIAL_FACTS, formatFact } from "../content/facts";
+import { authUrl } from "../utils/navigation";
 
 export default function OpportunityCard() {
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
@@ -268,7 +270,7 @@ export default function OpportunityCard() {
           answers: answers,
         }),
       );
-      navigate("/auth?redirect=dashboard");
+      navigate(authUrl({ mode: "signup", redirect: "/dashboard", route: "work" }));
     }
   };
 
@@ -468,7 +470,7 @@ export default function OpportunityCard() {
                         not yet fully in Germany), you need at least{" "}
                         <strong>6 points</strong> to qualify. You must also
                         prove basic language skills (A1 German or B2 English)
-                        and financial stability (approx. €1,027 per month).
+                        and financial stability (currently about {formatFact(FINANCIAL_FACTS.opportunityCardMonthly)}; confirm the current figure on the official source).
                       </p>
 
                       <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 ">
@@ -668,9 +670,7 @@ export default function OpportunityCard() {
                   {/* 4. Financial assets */}
                   <div className="space-y-3">
                     <label className="block text-sm font-bold text-slate-700 ">
-                      4. Do you have proof of financial stability (approx.
-                      €11,904 ready for a blocked account or a sponsor residing
-                      in Germany)?
+                      4. Do you have proof of financial stability (currently about {formatFact(FINANCIAL_FACTS.opportunityCardMonthly)}, shown through a blocked account, a sponsor residing in Germany, or qualifying income)?
                     </label>
                     <div className="grid grid-cols-2 gap-4">
                       {["yes", "no"].map((val) => (
@@ -1039,7 +1039,7 @@ export default function OpportunityCard() {
                                 answers: answers,
                               }),
                             );
-                            navigate("/auth");
+                            navigate(authUrl({ mode: "login", redirect: "/dashboard", route: "work" }));
                           }}
                           className="w-full bg-white border border-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl hover:bg-slate-50 transition-all flex items-center justify-center gap-2 cursor-pointer text-sm"
                         >

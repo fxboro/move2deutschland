@@ -15,11 +15,13 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import { ToastProvider } from "./components/Toast";
+import ScrollManager from "./components/ScrollManager";
 
 export default function App() {
   return (
     <ToastProvider>
       <Router>
+        <ScrollManager />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
