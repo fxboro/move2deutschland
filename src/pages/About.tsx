@@ -70,25 +70,20 @@ const teamMembers = [
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&h=400&q=80",
   },
   {
-    name: "Amara Okonkwo",
+    name: "Tresor",
     role: "University Admissions Specialist",
-    bio: "With deep knowledge of the German university landscape, Amara matches candidates to the perfect programs for their ambitions.",
-    image:
-      "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=400&h=400&q=80",
+    bio: "With deep knowledge of the German university landscape, Tresor matches candidates to the perfect programs for their ambitions.",
+    image: "/images/about/tresor-profile-about.jpg",
+    imageAvif: "/images/about/tresor-profile-about.avif",
+    imageWebp: "/images/about/tresor-profile-about.webp",
   },
   {
-    name: "Felix Schmidt",
+    name: "Nenette",
     role: "German Integration Advisor",
     bio: "A German national who bridges cultures, guiding candidates through bureaucracy, language milestones, and daily life in Germany.",
-    image:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&h=400&q=80",
-  },
-  {
-    name: "Blessing Eze",
-    role: "Visa & Documentation Expert",
-    bio: "Blessing ensures every document is flawless — from blocked accounts to embassy appointments — so nothing stands in your way.",
-    image:
-      "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&h=400&q=80",
+    image: "/images/about/nenette-profile-about.jpg",
+    imageAvif: "/images/about/nenette-profile-about.avif",
+    imageWebp: "/images/about/nenette-profile-about.webp",
   },
 ];
 
@@ -208,11 +203,24 @@ export default function About() {
               className="relative"
             >
               <div className="relative rounded-2xl overflow-hidden shadow-2xl aspect-[4/5] max-w-md mx-auto lg:mx-0">
-                <img
-                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&h=500&q=80"
-                  alt="Chima Dayo — Founder of Move2Deutschland"
-                  className="w-full h-full object-cover"
-                />
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcSet="/images/about/chima-profile-about.avif"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet="/images/about/chima-profile-about.webp"
+                  />
+                  <img
+                    src="/images/about/chima-profile-about.jpg"
+                    alt="Chima Dayo — Founder of Move2Deutschland"
+                    width={800}
+                    height={1000}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center"
+                  />
+                </picture>
                 {/* Overlay gradient */}
                 <div className="absolute inset-0 bg-gradient-to-t from-prussian-blue/40 via-transparent to-transparent" />
               </div>
@@ -356,7 +364,7 @@ export default function About() {
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {teamMembers.map((member, idx) => (
               <motion.div
                 key={member.name}
@@ -374,11 +382,33 @@ export default function About() {
                 {/* Avatar */}
                 <div className="relative w-28 h-28 mx-auto mb-6">
                   <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-slate-100 group-hover:border-gold/40 transition-colors duration-300 shadow-md">
-                    <img
-                      src={member.image}
-                      alt={member.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
+                    {member.imageAvif || member.imageWebp ? (
+                      <picture>
+                        {member.imageAvif && (
+                          <source type="image/avif" srcSet={member.imageAvif} />
+                        )}
+                        {member.imageWebp && (
+                          <source type="image/webp" srcSet={member.imageWebp} />
+                        )}
+                        <img
+                          src={member.image}
+                          alt={member.name}
+                          width={112}
+                          height={112}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                      </picture>
+                    ) : (
+                      <img
+                        src={member.image}
+                        alt={member.name}
+                        width={112}
+                        height={112}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                    )}
                   </div>
                   {/* Online dot */}
                   <div className="absolute bottom-1 right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white " />
