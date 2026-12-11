@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -9,6 +8,8 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 import {
   signInWithPopup,
@@ -17,6 +18,10 @@ import {
   updateProfile,
   sendEmailVerification,
   sendPasswordResetEmail,
+  onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
 } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 import Logo from "../components/Logo";
@@ -25,7 +30,9 @@ import { useToast } from "../components/Toast";
 import {
   resolvePostAuthPath,
   rememberPostAuthPath,
+  sanitizeRoute,
 } from "../utils/navigation";
+import { resetFormAria, useFormAriaSync } from "../utils/useFormAriaSync";
 
 // Helper function to sanitize Firebase Auth error codes into friendly user messages
 function getAuthErrorMessage(err: any): string {
@@ -49,7 +56,7 @@ function getAuthErrorMessage(err: any): string {
     return "An account with this email address already exists. Please sign in.";
   }
   if (code === "auth/weak-password" || message.includes("auth/weak-password")) {
-    return "Password is too weak. Please use at least 8 characters with a mix of letters, numbers, and symbols.";
+    return "Password is too weak. Please use at least 8 characters with a mix of uppercase, lowercase, numbers, and symbols.";
   }
   if (
     code === "auth/too-many-requests" ||
@@ -76,21 +83,50 @@ function getAuthErrorMessage(err: any): string {
   return "Authentication failed. Please check your details and try again.";
 }
 
+const PASSWORD_CRITERIA = [
+  { id: "len", label: "At least 8 characters", test: (p: string) => p.length >= 8 },
+  { id: "upper", label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
+  { id: "lower", label: "One lowercase letter", test: (p: string) => /[a-z]/.test(p) },
+  { id: "num", label: "One number", test: (p: string) => /\d/.test(p) },
+  { id: "sym", label: "One special character", test: (p: string) => /[\W_]/.test(p) },
+];
+
 export default function Auth() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   // "Start application" links arrive with ?mode=signup; "Log in" links with ?mode=login.
   const [isLogin, setIsLogin] = useState(searchParams.get("mode") !== "signup");
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => searchParams.get("email") || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [keepSignedIn, setKeepSignedIn] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const isAuthenticatingRef = useRef(false);
   const navigate = useNavigate();
   const toast = useToast();
+
   const postAuthPath = resolvePostAuthPath(searchParams.toString());
+  const selectedRoute = sanitizeRoute(searchParams.get("route"));
+  const modeKey = isForgotPassword ? "forgot" : isLogin ? "login" : "signup";
+  const { announcement, validateBeforeSubmit } = useFormAriaSync(formRef, modeKey);
+
+  // Sync mode when query parameter changes (e.g. navigating between Log in and Start application)
+  useEffect(() => {
+    const modeParam = searchParams.get("mode");
+    if (modeParam === "signup") {
+      setIsLogin(false);
+      setIsForgotPassword(false);
+    } else if (modeParam === "login") {
+      setIsLogin(true);
+      setIsForgotPassword(false);
+    }
+  }, [searchParams]);
 
   const goAfterAuth = (verified: boolean, isAdmin: boolean) => {
     if (!verified) {
@@ -102,6 +138,27 @@ export default function Auth() {
       navigate(postAuthPath);
     }
   };
+
+  // Redirect already-signed-in visitors away from /auth
+  useEffect(() => {
+    let cancelled = false;
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (cancelled || !currentUser || isAuthenticatingRef.current) return;
+      if (currentUser.emailVerified) {
+        const isAdmin = await checkIsAdmin(currentUser);
+        if (!cancelled) {
+          navigate(isAdmin ? "/admin" : postAuthPath, { replace: true });
+        }
+      } else {
+        rememberPostAuthPath(postAuthPath);
+        navigate("/verify-email", { replace: true });
+      }
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [navigate, postAuthPath]);
 
   useEffect(() => {
     if (isForgotPassword) {
@@ -120,23 +177,34 @@ export default function Auth() {
     }
   }, [isLogin, isForgotPassword]);
 
+  const switchMode = (nextIsLogin: boolean) => {
+    setIsForgotPassword(false);
+    setIsLogin(nextIsLogin);
+    setError(null);
+    resetFormAria(formRef.current);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("mode", nextIsLogin ? "login" : "signup");
+    setSearchParams(nextParams, { replace: true });
+    requestAnimationFrame(() => headingRef.current?.focus());
+  };
+
   const getPasswordStrength = (pass: string) => {
-    if (!pass) return { score: 0, label: "", color: "bg-slate-200" };
+    if (!pass) return { score: 0, label: "", color: "bg-slate-200", barColor: "#E2E8F0" };
     let score = 0;
     if (pass.length >= 8) score++;
     if (/[A-Z]/.test(pass)) score++;
     if (/[0-9]/.test(pass)) score++;
     if (/[^A-Za-z0-9]/.test(pass)) score++;
 
-    if (score <= 1) return { score, label: "Weak", color: "bg-red-500" };
+    if (score <= 1) return { score, label: "Weak", color: "text-red-700", barColor: "#B91C1C" };
     if (score === 2 || score === 3)
-      return { score, label: "Medium", color: "bg-yellow-500" };
-    return { score, label: "Strong", color: "bg-green-500" };
+      return { score, label: "Medium", color: "text-amber-700", barColor: "#B45309" };
+    return { score, label: "Strong", color: "text-emerald-700", barColor: "#15803D" };
   };
 
-  const handlePasswordReset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email) {
+  const handlePasswordReset = async () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       setError("Please enter your email address.");
       return;
     }
@@ -147,7 +215,7 @@ export default function Auth() {
         url: `${window.location.origin}/reset-password`,
         handleCodeInApp: true,
       };
-      await sendPasswordResetEmail(auth, email, actionCodeSettings);
+      await sendPasswordResetEmail(auth, trimmedEmail, actionCodeSettings);
       toast.success("Password reset email sent! Please check your inbox.");
       setIsForgotPassword(false);
       setIsLogin(true);
@@ -160,8 +228,12 @@ export default function Auth() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateBeforeSubmit()) {
+      return;
+    }
+
     if (isForgotPassword) {
-      handlePasswordReset(e);
+      await handlePasswordReset();
       return;
     }
 
@@ -172,13 +244,21 @@ export default function Auth() {
       return;
     }
 
+    const trimmedEmail = email.trim();
+    const trimmedName = name.trim();
+
     setIsLoading(true);
     setError(null);
+    isAuthenticatingRef.current = true;
     try {
       if (isLogin) {
+        await setPersistence(
+          auth,
+          keepSignedIn ? browserLocalPersistence : browserSessionPersistence,
+        );
         const userCredential = await signInWithEmailAndPassword(
           auth,
-          email,
+          trimmedEmail,
           password,
         );
         if (userCredential.user.emailVerified) {
@@ -189,14 +269,14 @@ export default function Auth() {
       } else {
         const userCredential = await createUserWithEmailAndPassword(
           auth,
-          email,
+          trimmedEmail,
           password,
         );
         if (userCredential.user) {
-          await updateProfile(userCredential.user, { displayName: name });
+          await updateProfile(userCredential.user, { displayName: trimmedName });
           await ensureUserDocumentExists({
             ...userCredential.user,
-            displayName: name,
+            displayName: trimmedName,
           } as any);
           await sendEmailVerification(userCredential.user);
           goAfterAuth(false, false);
@@ -205,19 +285,29 @@ export default function Auth() {
     } catch (err: any) {
       setError(getAuthErrorMessage(err));
     } finally {
+      isAuthenticatingRef.current = false;
       setIsLoading(false);
     }
   };
 
   const handleGoogleAuth = async () => {
+    if (isLoading) return;
     if (!isLogin && !agreedToTerms) {
       setError(
         "You must agree to the Terms of Service and Privacy Policy to create an account.",
       );
       return;
     }
+    setIsLoading(true);
+    setError(null);
+    isAuthenticatingRef.current = true;
     try {
-      setError(null);
+      if (isLogin) {
+        await setPersistence(
+          auth,
+          keepSignedIn ? browserLocalPersistence : browserSessionPersistence,
+        );
+      }
       const result = await signInWithPopup(auth, googleProvider);
       if (result.user) {
         await ensureUserDocumentExists(result.user);
@@ -229,239 +319,327 @@ export default function Auth() {
       }
     } catch (err: any) {
       setError(getAuthErrorMessage(err));
+    } finally {
+      isAuthenticatingRef.current = false;
+      setIsLoading(false);
     }
   };
 
+  const strength = getPasswordStrength(password);
+
   return (
-    <div className="min-h-screen flex font-sans relative overflow-hidden bg-slate-900">
-      {/* Background Image with slow Ken Burns effect */}
-      <div className="absolute inset-0 overflow-hidden z-0">
-        <motion.div
-          animate={{
-            scale: [1, 1.08, 1],
-            x: [0, -10, 0],
-            y: [0, -5, 0],
-          }}
-          transition={{
-            duration: 30,
-            ease: "linear",
-            repeat: Infinity,
-            repeatType: "mirror",
-          }}
-          className="w-full h-full bg-cover bg-center opacity-40 lg:opacity-50"
-          style={{
-            backgroundImage:
-              'url("https://images.unsplash.com/photo-1560969184-10fe8719e047?q=80&w=2000&auto=format&fit=crop")',
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-tr from-prussian-blue via-prussian-blue/80 to-transparent z-10"></div>
+    <div className="min-h-screen flex font-sans relative bg-prussian-blue">
+      {/* Polite live region for post-blur field error announcements */}
+      <div aria-live="polite" className="visually-hidden">
+        {announcement}
       </div>
 
-      {/* Left side - Branding (Desktop Only) */}
-      <div className="hidden lg:flex w-1/2 relative z-20 flex-col justify-between p-16">
-        <div className="relative">
-          <Logo size="xl" variant="light" className="drop-shadow-xl" />
+      {/* Left side - Branding & Next Steps (Desktop Only) */}
+      <aside
+        aria-label="Application overview"
+        className="hidden lg:flex w-1/2 relative isolate overflow-hidden flex-col justify-between p-12 xl:p-16 text-white"
+      >
+        <picture className="absolute inset-0 -z-20">
+          <source
+            type="image/avif"
+            srcSet="/images/hero/hero-1024.avif"
+          />
+          <source
+            type="image/webp"
+            srcSet="/images/hero/hero-1024.webp"
+          />
+          <img
+            src="/images/hero/hero-1024.jpg"
+            alt=""
+            width={1024}
+            height={1024}
+            className="w-full h-full object-cover object-center"
+          />
+        </picture>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-tr from-prussian-blue/95 via-prussian-blue/85 to-prussian-blue/55"
+        />
+
+        <div>
+          <Logo size="xl" variant="light" />
         </div>
 
-        <div className="max-w-xl">
-          <h2 className="font-heading text-5xl font-extrabold text-white mb-6 leading-tight drop-shadow-md">
-            Your journey to a tuition-free education begins here.
+        <div className="max-w-lg space-y-6">
+          <h2 className="font-heading text-4xl xl:text-5xl font-bold leading-tight text-white">
+            Manage your move to Germany in one place.
           </h2>
-          <p className="text-slate-200 text-lg leading-relaxed mb-8 drop-shadow-sm">
-            Join hundreds of Nigerian students who have successfully relocated
-            to Germany. Track your application, manage documents, and prepare
-            for your visa all in one place.
+          <p className="text-slate-100 text-lg leading-relaxed measure">
+            Whether you are applying for a German university programme or the
+            Opportunity Card for skilled workers, your account keeps your route
+            details and checklist organised.
           </p>
 
-          {/* Social Proof Avatar Stack (Desktop) */}
-          <div className="inline-flex items-center gap-4 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-lg">
-            <div className="flex -space-x-3 overflow-hidden">
-              <img
-                className="inline-block h-10 w-10 rounded-full ring-2 ring-prussian-blue object-cover"
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop"
-                alt="Student"
-              />
-              <img
-                className="inline-block h-10 w-10 rounded-full ring-2 ring-prussian-blue object-cover"
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=100&auto=format&fit=crop"
-                alt="Student"
-              />
-              <img
-                className="inline-block h-10 w-10 rounded-full ring-2 ring-prussian-blue object-cover"
-                src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=100&auto=format&fit=crop"
-                alt="Student"
-              />
-              <img
-                className="inline-block h-10 w-10 rounded-full ring-2 ring-prussian-blue object-cover"
-                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=100&auto=format&fit=crop"
-                alt="Student"
-              />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-white">
-                Join 500+ Nigerian students
-              </p>
-              <p className="text-xs text-slate-300">
-                Already on their relocation journey
-              </p>
-            </div>
-          </div>
+          <ol className="space-y-3 text-sm text-slate-100 list-decimal pl-5">
+            <li>Create your account and verify your email address.</li>
+            <li>Review your route checklist and document requirements.</li>
+            <li>Track updates or request a personalised service quote.</li>
+          </ol>
         </div>
 
-        <div className="text-slate-400 text-xs">
+        <div className="text-slate-200 text-xs">
           © {new Date().getFullYear()} Move2Deutschland operating under
-          Buytripsnow OÜ All rights reserved. Built by{" "}
-          <a
-            href="https://chimadev.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline hover:text-slate-300"
-          >
-            Chima.dev
-          </a>
+          Buytripsnow OÜ. All rights reserved.
         </div>
-      </div>
+      </aside>
 
       {/* Right side - Form */}
-      <div className="w-full lg:w-1/2 flex flex-col lg:flex-row items-center justify-center p-6 sm:p-12 md:p-16 relative z-25 bg-white/95 backdrop-blur-2xl shadow-2xl transition-colors duration-300">
-        <div className="w-full max-w-md">
-          <div className="lg:hidden mb-8">
-            <Logo size="lg" variant="dark" />
-          </div>
-          <div className="flex justify-between items-center mb-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="w-full lg:w-1/2 flex items-start sm:items-center justify-center p-5 sm:p-10 md:p-14 bg-white min-h-screen"
+      >
+        <div className="w-full max-w-md py-4">
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div className="lg:hidden">
+              <Logo size="lg" variant="dark" />
+            </div>
             <Link
               to="/"
-              className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-prussian-blue transition-colors"
+              className="inline-flex min-h-11 items-center text-sm font-bold text-slate-700 hover:text-prussian-blue transition-colors"
             >
-              <ArrowLeft size={16} className="mr-2" />
+              <ArrowLeft size={16} className="mr-2" aria-hidden="true" />
               Back to Home
             </Link>
           </div>
 
-          {/* Social Proof Avatar Stack (Mobile Only) */}
-          <div className="lg:hidden flex items-center gap-3 bg-slate-50 border border-slate-200/60 rounded-2xl p-3.5 mb-6">
-            <div className="flex -space-x-2.5 overflow-hidden">
-              <img
-                className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop"
-                alt="Student"
-              />
-              <img
-                className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=100&auto=format&fit=crop"
-                alt="Student"
-              />
-              <img
-                className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=100&auto=format&fit=crop"
-                alt="Student"
-              />
-              <img
-                className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=100&auto=format&fit=crop"
-                alt="Student"
-              />
+          {selectedRoute && (
+            <div className="mb-4 inline-flex items-center rounded-full bg-gold-soft border border-gold/40 px-3.5 py-1 text-xs font-bold text-prussian-blue">
+              Selected route:{" "}
+              {selectedRoute === "study"
+                ? "Study in Germany"
+                : "Work / Opportunity Card"}
             </div>
-            <div>
-              <p className="text-xs font-extrabold text-prussian-blue ">
-                Join 500+ Nigerian students
-              </p>
-              <p className="text-[10px] text-slate-500 ">
-                Already on their relocation journey
-              </p>
-            </div>
-          </div>
+          )}
 
-          <div className="mb-10">
-            <h1 className="font-heading text-3xl md:text-4xl font-extrabold text-prussian-blue mb-2">
+          {!isForgotPassword && (
+            <div
+              role="group"
+              aria-label="Account mode"
+              className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 mb-6"
+            >
+              <button
+                type="button"
+                aria-pressed={isLogin}
+                onClick={() => switchMode(true)}
+                className={`min-h-11 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+                  isLogin
+                    ? "bg-white text-prussian-blue shadow-sm"
+                    : "text-slate-600 hover:text-prussian-blue"
+                }`}
+              >
+                Log in
+              </button>
+              <button
+                type="button"
+                aria-pressed={!isLogin}
+                onClick={() => switchMode(false)}
+                className={`min-h-11 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+                  !isLogin
+                    ? "bg-white text-prussian-blue shadow-sm"
+                    : "text-slate-600 hover:text-prussian-blue"
+                }`}
+              >
+                Create account
+              </button>
+            </div>
+          )}
+
+          <div className="mb-6">
+            <h1
+              id="auth-heading"
+              ref={headingRef}
+              tabIndex={-1}
+              className="font-heading text-3xl md:text-4xl font-extrabold text-prussian-blue mb-2"
+            >
               {isForgotPassword
                 ? "Reset password"
                 : isLogin
                   ? "Welcome back"
                   : "Create an account"}
             </h1>
-            <p className="text-slate-500 ">
+            <p className="text-slate-600 text-sm sm:text-base">
               {isForgotPassword
                 ? "Enter your email address and we'll send you a recovery link."
                 : isLogin
                   ? "Enter your details to access your dashboard."
                   : "Start your application journey today."}
             </p>
+            <p className="mt-2 text-xs text-slate-600">
+              Fields marked <span aria-hidden="true" className="text-red-700 font-bold">*</span> are required.
+            </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            aria-labelledby="auth-heading"
+            className="space-y-5"
+          >
             {isForgotPassword ? (
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Email Address
+              <div className="field">
+                <label
+                  htmlFor="email"
+                  className="block text-sm font-semibold text-slate-800 mb-1"
+                >
+                  Email Address <span aria-hidden="true" className="text-red-700">*</span>
                 </label>
+                <span id="email-hint" className="block text-xs text-slate-600 mb-1.5">
+                  Format: you@example.com
+                </span>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                    <Mail size={18} />
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+                    <Mail size={18} aria-hidden="true" />
                   </div>
                   <input
+                    id="email"
+                    name="email"
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    enterKeyHint="send"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 focus:border-prussian-blue focus:ring-2 focus:ring-prussian-blue/20 outline-none transition-all"
+                    aria-describedby="email-hint"
+                    data-error="email-error"
+                    className="auth-input w-full pl-11 pr-4 py-3 rounded-xl border bg-white text-slate-900 focus:border-prussian-blue transition-colors"
                     placeholder="you@example.com"
                   />
+                </div>
+                <div id="email-error" className="field-error">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="visually-hidden">Error: </span>
+                    Enter an email address in the format you@example.com.
+                  </span>
                 </div>
               </div>
             ) : (
               <>
-                <AnimatePresence mode="popLayout">
-                  {!isLogin && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0, y: -10 }}
-                      animate={{ opacity: 1, height: "auto", y: 0 }}
-                      exit={{ opacity: 0, height: 0, y: -10 }}
-                      transition={{ duration: 0.2 }}
+                {isLogin && (
+                  <div className="mt-2">
+                    <label
+                      htmlFor="keep-signed-in"
+                      className="auth-checkbox-label flex items-start gap-2.5 min-h-11 py-1.5 text-sm font-medium text-slate-700 cursor-pointer"
                     >
-                      <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                        Full Name
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                          <User size={18} />
-                        </div>
-                        <input
-                          type="text"
-                          required={!isLogin}
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 focus:border-prussian-blue focus:ring-2 focus:ring-prussian-blue/20 outline-none transition-all"
-                          placeholder="John Doe"
-                        />
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                      <input
+                        id="keep-signed-in"
+                        name="keep-signed-in"
+                        type="checkbox"
+                        checked={keepSignedIn}
+                        onChange={(e) => setKeepSignedIn(e.target.checked)}
+                        aria-describedby="keep-signed-in-hint"
+                        className="auth-checkbox mt-0.5"
+                      />
+                      <span>
+                        <span className="block font-semibold text-slate-800">
+                          Keep me signed in
+                        </span>
+                        <span
+                          id="keep-signed-in-hint"
+                          className="block text-xs text-slate-600 mt-0.5"
+                        >
+                          Uncheck on a shared or public computer so your session ends when you close the browser.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                )}
 
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                    Email Address
+                {!isLogin && (
+                  <div className="field">
+                    <label
+                      htmlFor="full-name"
+                      className="block text-sm font-semibold text-slate-800 mb-1"
+                    >
+                      Full Name <span aria-hidden="true" className="text-red-700">*</span>
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+                        <User size={18} aria-hidden="true" />
+                      </div>
+                      <input
+                        id="full-name"
+                        name="full-name"
+                        type="text"
+                        autoComplete="name"
+                        enterKeyHint="next"
+                        required
+                        minLength={2}
+                        maxLength={100}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        data-error="full-name-error"
+                        className="auth-input w-full pl-11 pr-4 py-3 rounded-xl border bg-white text-slate-900 focus:border-prussian-blue transition-colors"
+                        placeholder="Chima Dayo"
+                      />
+                    </div>
+                    <div id="full-name-error" className="field-error">
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        <span className="visually-hidden">Error: </span>
+                        Enter your full name (at least 2 characters).
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="field">
+                  <label
+                    htmlFor="email"
+                    className="block text-sm font-semibold text-slate-800 mb-1"
+                  >
+                    Email Address <span aria-hidden="true" className="text-red-700">*</span>
                   </label>
+                  <span id="email-hint" className="block text-xs text-slate-600 mb-1.5">
+                    Format: you@example.com
+                  </span>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                      <Mail size={18} />
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+                      <Mail size={18} aria-hidden="true" />
                     </div>
                     <input
+                      id="email"
+                      name="email"
                       type="email"
+                      inputMode="email"
+                      autoComplete="username"
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      enterKeyHint="next"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 focus:border-prussian-blue focus:ring-2 focus:ring-prussian-blue/20 outline-none transition-all"
+                      aria-describedby="email-hint"
+                      data-error="email-error"
+                      className="auth-input w-full pl-11 pr-4 py-3 rounded-xl border bg-white text-slate-900 focus:border-prussian-blue transition-colors"
                       placeholder="you@example.com"
                     />
                   </div>
+                  <div id="email-error" className="field-error">
+                    <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="visually-hidden">Error: </span>
+                      Enter an email address in the format you@example.com.
+                    </span>
+                  </div>
                 </div>
 
-                <div>
-                  <div className="flex justify-between items-center mb-1.5">
-                    <label className="block text-sm font-semibold text-slate-700 ">
-                      Password
+                <div className="field">
+                  <div className="flex justify-between items-center mb-1">
+                    <label
+                      htmlFor={isLogin ? "current-password" : "new-password"}
+                      className="block text-sm font-semibold text-slate-800"
+                    >
+                      Password <span aria-hidden="true" className="text-red-700">*</span>
                     </label>
                     {isLogin && (
                       <button
@@ -469,122 +647,235 @@ export default function Auth() {
                         onClick={() => {
                           setIsForgotPassword(true);
                           setError(null);
+                          resetFormAria(formRef.current);
+                          requestAnimationFrame(() => headingRef.current?.focus());
                         }}
-                        className="text-sm font-bold text-prussian-blue hover:underline cursor-pointer"
+                        className="min-h-11 inline-flex items-center text-sm font-bold text-prussian-blue hover:underline cursor-pointer"
                       >
                         Forgot password?
                       </button>
                     )}
                   </div>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                      <Lock size={18} />
-                    </div>
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 focus:border-prussian-blue focus:ring-2 focus:ring-prussian-blue/20 outline-none transition-all"
-                      placeholder="••••••••"
-                    />
-                    <div
-                      role="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setShowPassword(!showPassword);
-                      }}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors cursor-pointer z-10"
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </div>
-                  </div>
-                </div>
 
-                {/* Password Strength Indicator */}
-                {!isLogin && password && (
-                  <div className="mt-2 space-y-1">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-slate-500">Password Strength:</span>
-                      <span
-                        className={`font-extrabold ${
-                          getPasswordStrength(password).score <= 1
-                            ? "text-red-500"
-                            : getPasswordStrength(password).score <= 3
-                              ? "text-yellow-600"
-                              : "text-green-600"
-                        }`}
-                      >
-                        {getPasswordStrength(password).label}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{
-                          width: `${(getPasswordStrength(password).score / 4) * 100}%`,
-                          backgroundColor:
-                            getPasswordStrength(password).score <= 1
-                              ? "#EF4444"
-                              : getPasswordStrength(password).score <= 3
-                                ? "#F59E0B"
-                                : "#10B981",
-                        }}
-                        className="h-full transition-all duration-300"
+                  {isLogin && (
+                  <div className="mt-2">
+                    <label
+                      htmlFor="keep-signed-in"
+                      className="auth-checkbox-label flex items-start gap-2.5 min-h-11 py-1.5 text-sm font-medium text-slate-700 cursor-pointer"
+                    >
+                      <input
+                        id="keep-signed-in"
+                        name="keep-signed-in"
+                        type="checkbox"
+                        checked={keepSignedIn}
+                        onChange={(e) => setKeepSignedIn(e.target.checked)}
+                        aria-describedby="keep-signed-in-hint"
+                        className="auth-checkbox mt-0.5"
                       />
-                    </div>
+                      <span>
+                        <span className="block font-semibold text-slate-800">
+                          Keep me signed in
+                        </span>
+                        <span
+                          id="keep-signed-in-hint"
+                          className="block text-xs text-slate-600 mt-0.5"
+                        >
+                          Uncheck on a shared or public computer so your session ends when you close the browser.
+                        </span>
+                      </span>
+                    </label>
                   </div>
                 )}
 
-                <AnimatePresence mode="popLayout">
-                  {!isLogin && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0, y: -10 }}
-                      animate={{ opacity: 1, height: "auto", y: 0 }}
-                      exit={{ opacity: 0, height: 0, y: -10 }}
-                      transition={{ duration: 0.2 }}
-                      className="flex items-start mt-4"
+                {!isLogin && (
+                    <ul
+                      id="password-rules"
+                      className="rules-list text-xs text-slate-600 space-y-1 mb-2 list-none p-0"
                     >
-                      <div className="flex items-center h-5 mt-0.5">
-                        <input
-                          id="terms"
-                          type="checkbox"
-                          checked={agreedToTerms}
-                          onChange={(e) => setAgreedToTerms(e.target.checked)}
-                          className="w-4 h-4 border border-slate-300 rounded bg-slate-50 focus:ring-2 focus:ring-prussian-blue/20 text-prussian-blue accent-prussian-blue cursor-pointer"
+                      {PASSWORD_CRITERIA.map((rule) => {
+                        const met = password.length > 0 && rule.test(password);
+                        return (
+                          <li
+                            key={rule.id}
+                            className={`flex items-center gap-1.5 ${
+                              met ? "text-emerald-700 font-semibold" : ""
+                            }`}
+                          >
+                            <CheckCircle2
+                              size={14}
+                              aria-hidden="true"
+                              className={met ? "text-emerald-700" : "text-slate-400"}
+                            />
+                            <span>{rule.label}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+                      <Lock size={18} aria-hidden="true" />
+                    </div>
+                    <input
+                      id={isLogin ? "current-password" : "new-password"}
+                      name={isLogin ? "current-password" : "new-password"}
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={isLogin ? "current-password" : "new-password"}
+                      enterKeyHint="done"
+                      required
+                      minLength={isLogin ? undefined : 8}
+                      pattern={
+                        isLogin
+                          ? undefined
+                          : "(?=.*\\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_]).{8,}"
+                      }
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      aria-describedby={isLogin ? undefined : "password-rules"}
+                      data-error="password-error"
+                      className="auth-input w-full pl-11 pr-12 py-3 rounded-xl border bg-white text-slate-900 focus:border-prussian-blue transition-colors"
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      aria-pressed={showPassword}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-describedby="toggle-password-warning"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="touch-target absolute inset-y-0 right-0 px-3 flex items-center justify-center text-slate-600 hover:text-prussian-blue transition-colors cursor-pointer z-10 rounded-r-xl"
+                    >
+                      {showPassword ? (
+                        <EyeOff size={18} aria-hidden="true" />
+                      ) : (
+                        <Eye size={18} aria-hidden="true" />
+                      )}
+                    </button>
+                    <span id="toggle-password-warning" className="visually-hidden">
+                      Warning: this will display your password on the screen.
+                    </span>
+                  </div>
+
+                  <div id="password-error" className="field-error">
+                    <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="visually-hidden">Error: </span>
+                      {isLogin
+                        ? "Enter your password."
+                        : "Password does not meet all the requirements listed above."}
+                    </span>
+                  </div>
+
+                  {/* Password Strength Indicator (Sign-Up) */}
+                  {!isLogin && password && (
+                    <div className="mt-2 space-y-1">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-slate-600">Password Strength:</span>
+                        <span className={`font-extrabold ${strength.color}`}>
+                          {strength.label}
+                        </span>
+                      </div>
+                      <div
+                        role="progressbar"
+                        aria-label="Password strength"
+                        aria-valuemin={0}
+                        aria-valuemax={4}
+                        aria-valuenow={strength.score}
+                        aria-valuetext={`${strength.label} (${strength.score} of 4 checks)`}
+                        className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden"
+                      >
+                        <div
+                          className="h-full transition-[width] duration-300"
+                          style={{
+                            width: `${(strength.score / 4) * 100}%`,
+                            backgroundColor: strength.barColor,
+                          }}
                         />
                       </div>
-                      <label
-                        htmlFor="terms"
-                        className="ml-2.5 text-sm font-semibold text-slate-600 cursor-pointer"
-                      >
+                    </div>
+                  )}
+                </div>
+
+                {isLogin && (
+                  <div className="mt-2">
+                    <label
+                      htmlFor="keep-signed-in"
+                      className="auth-checkbox-label flex items-start gap-2.5 min-h-11 py-1.5 text-sm font-medium text-slate-700 cursor-pointer"
+                    >
+                      <input
+                        id="keep-signed-in"
+                        name="keep-signed-in"
+                        type="checkbox"
+                        checked={keepSignedIn}
+                        onChange={(e) => setKeepSignedIn(e.target.checked)}
+                        aria-describedby="keep-signed-in-hint"
+                        className="auth-checkbox mt-0.5"
+                      />
+                      <span>
+                        <span className="block font-semibold text-slate-800">
+                          Keep me signed in
+                        </span>
+                        <span
+                          id="keep-signed-in-hint"
+                          className="block text-xs text-slate-600 mt-0.5"
+                        >
+                          Uncheck on a shared or public computer so your session ends when you close the browser.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                )}
+
+                {!isLogin && (
+                  <div className="field mt-4">
+                    <label
+                      htmlFor="terms"
+                      className="auth-checkbox-label flex items-start gap-2.5 min-h-11 py-1.5 text-sm font-medium text-slate-700 cursor-pointer"
+                    >
+                      <input
+                        id="terms"
+                        name="terms"
+                        type="checkbox"
+                        required
+                        data-error="terms-error"
+                        checked={agreedToTerms}
+                        onChange={(e) => setAgreedToTerms(e.target.checked)}
+                        className="auth-checkbox mt-0.5"
+                      />
+                      <span>
                         I agree to the{" "}
                         <Link
                           to="/terms"
-                          className="text-prussian-blue hover:underline"
+                          className="text-prussian-blue font-semibold underline"
                         >
                           Terms of Service
                         </Link>{" "}
                         and{" "}
                         <Link
                           to="/privacy"
-                          className="text-prussian-blue hover:underline"
+                          className="text-prussian-blue font-semibold underline"
                         >
                           Privacy Policy
                         </Link>
-                        .
-                      </label>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                        . <span aria-hidden="true" className="text-red-700">*</span>
+                      </span>
+                    </label>
+                    <div id="terms-error" className="field-error">
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        <span className="visually-hidden">Error: </span>
+                        Agree to the Terms of Service and Privacy Policy to create an account.
+                      </span>
+                    </div>
+                  </div>
+                )}
               </>
             )}
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-prussian-blue text-white font-bold py-3.5 px-4 rounded-xl hover:bg-prussian-blue/90 shadow-md hover:shadow-lg transition-all flex items-center justify-center group mt-2 disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-12 bg-prussian-blue text-white font-bold py-3.5 px-4 rounded-xl hover:bg-prussian-blue-light shadow-md transition-colors flex items-center justify-center group mt-2 disabled:opacity-60 cursor-pointer"
             >
               {isLoading
                 ? "Please wait..."
@@ -596,6 +887,7 @@ export default function Auth() {
               {!isLoading && (
                 <ArrowRight
                   size={18}
+                  aria-hidden="true"
                   className="ml-2 group-hover:translate-x-1 transition-transform"
                 />
               )}
@@ -603,26 +895,32 @@ export default function Auth() {
           </form>
 
           {error && (
-            <div className="mt-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100 ">
-              {error}
+            <div
+              role="alert"
+              className="mt-4 p-3.5 bg-red-50 text-red-800 text-sm font-medium rounded-xl border border-red-300 flex items-start gap-2"
+            >
+              <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
           )}
 
           {!isForgotPassword && (
             <>
               <div className="mt-6 flex items-center">
-                <div className="flex-grow border-t border-slate-200 "></div>
-                <span className="flex-shrink-0 mx-4 text-slate-400 text-sm">
+                <div className="flex-grow border-t border-slate-200"></div>
+                <span className="flex-shrink-0 mx-4 text-slate-600 text-sm">
                   or
                 </span>
-                <div className="flex-grow border-t border-slate-200 "></div>
+                <div className="flex-grow border-t border-slate-200"></div>
               </div>
 
               <button
+                type="button"
+                disabled={isLoading}
                 onClick={handleGoogleAuth}
-                className="mt-6 w-full bg-white border border-slate-200 text-slate-700 font-bold py-3.5 px-4 rounded-xl hover:bg-slate-50 shadow-sm hover:shadow transition-all flex items-center justify-center cursor-pointer"
+                className="mt-6 w-full min-h-12 bg-white border border-slate-300 text-slate-800 font-bold py-3.5 px-4 rounded-xl hover:bg-slate-50 shadow-sm transition-colors flex items-center justify-center disabled:opacity-60 cursor-pointer"
               >
-                <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     fill="#4285F4"
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -648,28 +946,29 @@ export default function Auth() {
           {isForgotPassword ? (
             <div className="mt-8 text-center">
               <button
+                type="button"
                 onClick={() => {
                   setIsForgotPassword(false);
                   setIsLogin(true);
                   setError(null);
+                  resetFormAria(formRef.current);
+                  requestAnimationFrame(() => headingRef.current?.focus());
                 }}
-                className="font-bold text-prussian-blue hover:underline focus:outline-none cursor-pointer text-sm"
+                className="min-h-11 px-4 font-bold text-prussian-blue hover:underline cursor-pointer text-sm"
               >
                 Back to Sign In
               </button>
             </div>
           ) : (
-            <div className="mt-8 text-center">
-              <p className="text-slate-500 text-sm">
+            <div className="mt-6 text-center">
+              <p className="text-slate-600 text-sm">
                 {isLogin
                   ? "Don't have an account? "
                   : "Already have an account? "}
                 <button
-                  onClick={() => {
-                    setIsLogin(!isLogin);
-                    setError(null);
-                  }}
-                  className="font-bold text-prussian-blue hover:underline focus:outline-none cursor-pointer"
+                  type="button"
+                  onClick={() => switchMode(!isLogin)}
+                  className="min-h-11 px-1 font-bold text-prussian-blue hover:underline cursor-pointer"
                 >
                   {isLogin ? "Sign up" : "Log in"}
                 </button>
@@ -677,7 +976,7 @@ export default function Auth() {
             </div>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
