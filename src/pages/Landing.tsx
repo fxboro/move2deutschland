@@ -56,12 +56,42 @@ export default function Landing() {
       <main id="main-content" tabIndex={-1}>
         {/* 1. Value proposition */}
         <section aria-labelledby="hero-heading" className="relative isolate overflow-hidden bg-prussian-blue text-white">
+          {/*
+            Hero image is the LCP candidate, so it is a real <img> (discoverable by the
+            preload scanner) with fetchpriority="high" rather than a CSS background.
+            Modern formats first; the browser picks the first type it supports.
+          */}
+          <picture className="absolute inset-0 -z-20">
+            <source
+              type="image/avif"
+              srcSet="/images/hero/hero-640.avif 640w, /images/hero/hero-1024.avif 1024w"
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              srcSet="/images/hero/hero-640.webp 640w, /images/hero/hero-1024.webp 1024w"
+              sizes="100vw"
+            />
+            <img
+              src="/images/hero/hero-1024.jpg"
+              srcSet="/images/hero/hero-640.jpg 640w, /images/hero/hero-1024.jpg 1024w"
+              sizes="100vw"
+              alt=""
+              width={1024}
+              height={1024}
+              fetchPriority="high"
+              className="h-full w-full object-cover object-[center_45%]"
+            />
+          </picture>
+          {/*
+            Scrim instead of fading the whole photo: strong navy behind the text,
+            clearing towards the right / top so the city and students stay visible.
+          */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-cover bg-center opacity-30"
-            style={{ backgroundImage: 'url("/germany_hero_bg.png")' }}
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-prussian-blue/85 via-prussian-blue/70 to-prussian-blue/90 md:bg-gradient-to-r md:from-prussian-blue/95 md:via-prussian-blue/75 md:via-55% md:to-prussian-blue/15"
           />
-          <div className="container-page pb-14 pt-32 sm:pt-36 md:pb-20">
+          <div className="container-page pb-14 pt-32 sm:pt-36 md:pb-24 md:pt-40">
             <h1 id="hero-heading" className="font-heading text-display font-bold max-w-3xl">
               Find your route to Germany, <span className="text-gold">with clear costs and next steps</span>
             </h1>
@@ -95,7 +125,7 @@ export default function Landing() {
                   <a
                     href={`#${id}`}
                     onClick={goTo(id, false)}
-                    className="flex min-h-11 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold text-white hover:bg-white/10"
+                    className="flex min-h-11 items-center rounded-xl border border-white/30 bg-prussian-blue/70 px-4 py-2 font-semibold text-white hover:bg-prussian-blue"
                   >
                     {label}
                   </a>

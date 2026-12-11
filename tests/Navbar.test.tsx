@@ -40,7 +40,7 @@ describe("Navbar", () => {
     const nav = screen.getByRole("navigation", { name: /primary/i });
     const current = within(nav).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
     expect(current.map((a) => a.textContent)).toContain("Programs");
-    expect(current.some((a) => a.textContent === "Contact")).toBe(false);
+    expect(current.some((a) => a.textContent === "About")).toBe(false);
   });
 
   it("uses a solid header state and offers a skip link", () => {
@@ -51,10 +51,13 @@ describe("Navbar", () => {
     expect(screen.getByRole("link", { name: /skip to main content/i }).getAttribute("href")).toBe("#main-content");
   });
 
-  it("links in-page sections through the home route so they work from any page", () => {
+  it("links in-page sections through the home route and omits footer-only links", () => {
     renderNav("/contact");
     const nav = screen.getByRole("navigation", { name: /primary/i });
-    expect(within(nav).getAllByRole("link", { name: "FAQ" })[0].getAttribute("href")).toBe("/#faq");
+    expect(within(nav).getAllByRole("link", { name: "How it works" })[0].getAttribute("href")).toBe("/#how-it-works");
+    expect(within(nav).queryByRole("link", { name: "Contact" })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: "FAQ" })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: "Success Stories" })).toBeNull();
   });
 });
 

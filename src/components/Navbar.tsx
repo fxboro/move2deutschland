@@ -11,9 +11,6 @@ import {
   Globe,
   Compass,
   GraduationCap,
-  HelpCircle,
-  PhoneCall,
-  Star,
 } from "lucide-react";
 import { auth } from "../firebase";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
@@ -91,9 +88,6 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
     { label: "Opportunity Card", href: "/opportunity-card", icon: Compass },
     { label: "About", href: "/about", icon: Globe },
     { label: "Programs", href: "/programs", icon: LayoutDashboard },
-    { label: "Success Stories", href: "/success-stories", icon: Star },
-    { label: "FAQ", href: "/#faq", icon: HelpCircle },
-    { label: "Contact", href: "/contact", icon: PhoneCall },
   ];
 
   const isActive = (href: string) => {

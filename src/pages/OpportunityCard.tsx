@@ -279,6 +279,7 @@ export default function OpportunityCard() {
       {/* Header */}
       <Navbar isAlwaysSolid={true} />
 
+      <main id="main-content" tabIndex={-1}>
       <AnimatePresence mode="wait">
         {showQuiz && isAdmin ? (
           /* Restricted Admin View */
@@ -329,17 +330,43 @@ export default function OpportunityCard() {
             exit={{ opacity: 0 }}
           >
             {/* Hero Section */}
-            <section className="relative bg-prussian-blue text-white py-24 px-6 md:px-12 overflow-hidden">
-              <div className="absolute inset-0 z-0">
-                <img
-                  src="https://images.unsplash.com/photo-1467269204594-9661b134dd2b?q=80&w=1200&auto=format&fit=crop"
-                  alt="Germany"
-                  className="w-full h-full object-cover opacity-35"
-                  referrerPolicy="no-referrer"
+            <section
+              aria-labelledby="oc-hero-heading"
+              className="relative isolate overflow-hidden bg-prussian-blue text-white pt-32 pb-28 sm:pt-36 sm:pb-32 px-6 md:px-12"
+            >
+              {/*
+                Hero image is the LCP candidate: use <picture> with modern formats (AVIF/WebP)
+                and an <img> with fetchPriority="high" so the preload scanner discovers it immediately.
+              */}
+              <picture className="absolute inset-0 -z-20">
+                <source
+                  type="image/avif"
+                  srcSet="https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=640&q=75&fm=avif 640w, https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80&fm=avif 1200w, https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1600&q=80&fm=avif 1600w"
+                  sizes="100vw"
                 />
-                <div className="absolute inset-0 bg-prussian-blue/70 mix-blend-multiply"></div>
-                <div className="absolute inset-0 bg-gradient-to-b from-prussian-blue/90 via-prussian-blue/60 to-prussian-blue/95"></div>
-              </div>
+                <source
+                  type="image/webp"
+                  srcSet="https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=640&q=75&fm=webp 640w, https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80&fm=webp 1200w, https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1600&q=80&fm=webp 1600w"
+                  sizes="100vw"
+                />
+                <img
+                  src="https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80"
+                  srcSet="https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=640&q=75 640w, https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80 1200w, https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1600&q=80 1600w"
+                  sizes="100vw"
+                  alt=""
+                  width={1200}
+                  height={800}
+                  fetchPriority="high"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-center"
+                />
+              </picture>
+
+              {/* Radial + vertical scrim: keeps text readable while letting the German cityscape shine around it */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(0,49,83,0.82)_0%,rgba(0,49,83,0.48)_70%,rgba(0,49,83,0.85)_100%)]"
+              />
 
               <div className="relative z-10 max-w-4xl mx-auto text-center">
                 <motion.div
@@ -347,25 +374,28 @@ export default function OpportunityCard() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6 }}
                 >
-                  <span className="inline-block py-1 px-3 rounded-full bg-gold/20 text-gold border border-gold/30 font-bold text-sm mb-6 uppercase tracking-wider">
+                  <span className="inline-block py-1 px-3 rounded-full bg-prussian-blue/80 text-gold border border-gold/40 font-bold text-xs sm:text-sm mb-6 uppercase tracking-wider">
                     New Visa Route for Skilled Workers
                   </span>
-                  <h1 className="font-heading text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
+                  <h1
+                    id="oc-hero-heading"
+                    className="font-heading text-display font-extrabold mb-6 text-balance"
+                  >
                     The German Opportunity Card{" "}
-                    <br className="hidden md:block" />
                     <span className="text-gold">(Chancenkarte)</span>
                   </h1>
-                  <p className="text-lg md:text-xl text-slate-200 mb-10 max-w-2xl mx-auto leading-relaxed">
+                  <p className="text-lg md:text-xl text-slate-100 mb-10 max-w-2xl mx-auto leading-relaxed text-pretty">
                     Your fast-track to working in Europe's largest economy.
                     Enter Germany without a permanent job offer and take up to
                     one year to find the perfect role.
                   </p>
                   <button
+                    type="button"
                     onClick={() => {
                       setShowQuiz(true);
                       setCurrentStep(1);
                     }}
-                    className="bg-gold text-prussian-blue font-extrabold text-lg py-4.5 px-10 rounded-full shadow-lg hover:shadow-xl hover:bg-yellow-400 transition-all duration-300 transform hover:-translate-y-1 cursor-pointer"
+                    className="min-h-12 bg-gold text-prussian-blue font-extrabold text-base sm:text-lg py-3.5 px-8 sm:px-10 rounded-full shadow-lg hover:shadow-xl hover:bg-gold-hover transition-all duration-300 cursor-pointer"
                   >
                     Take the Free Points Assessment
                   </button>
@@ -375,7 +405,7 @@ export default function OpportunityCard() {
 
             {/* Main Content */}
             <section className="py-16 px-6 md:px-12 max-w-4xl mx-auto">
-              <div className="bg-white/70 backdrop-blur-3xl rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-white/50 p-8 md:p-12 -mt-24 relative z-20 transition-all">
+              <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-slate-200/80 p-8 md:p-12 -mt-20 relative z-20 transition-all">
                 <h2 className="font-heading text-2xl md:text-3xl font-bold text-prussian-blue mb-6">
                   What is the Opportunity Card?
                 </h2>
@@ -1066,6 +1096,7 @@ export default function OpportunityCard() {
           </motion.div>
         )}
       </AnimatePresence>
+      </main>
 
       {/* Footer */}
       <Footer />
