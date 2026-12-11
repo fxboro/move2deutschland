@@ -66,8 +66,9 @@ const teamMembers = [
     name: "Chima Dayo",
     role: "Founder & Lead Consultant",
     bio: "A Nigerian who relocated to Germany and navigated the system first-hand. Now dedicated to opening the same doors for others.",
-    image:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&h=400&q=80",
+    image: "/images/about/chima-profile-thumb.jpg",
+    imageAvif: "/images/about/chima-profile-thumb.avif",
+    imageWebp: "/images/about/chima-profile-thumb.webp",
   },
   {
     name: "Tresor",
