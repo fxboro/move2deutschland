@@ -43,12 +43,25 @@ describe("Navbar", () => {
     expect(current.some((a) => a.textContent === "About")).toBe(false);
   });
 
-  it("uses a solid header state and offers a skip link", () => {
-    renderNav();
+  it("uses a translucent navy glass header and offers a skip link", () => {
+    const { unmount } = renderNav();
     const nav = screen.getByRole("navigation", { name: /primary/i });
-    expect(nav.className).toContain("bg-prussian-blue");
+    expect(nav.className).toContain("bg-prussian-blue/");
+    expect(nav.className).toContain("bg-prussian-blue/35");
+    expect(nav.className).toContain("backdrop-blur");
+    expect(nav.className).toContain("navbar-glass");
     expect(nav.className).not.toContain("bg-white/10");
     expect(screen.getByRole("link", { name: /skip to main content/i }).getAttribute("href")).toBe("#main-content");
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/programs"]}>
+        <Navbar isAlwaysSolid />
+      </MemoryRouter>,
+    );
+    const solidNav = screen.getByRole("navigation", { name: /primary/i });
+    expect(solidNav.className).toContain("bg-prussian-blue/65");
+    expect(solidNav.className).toContain("navbar-glass");
   });
 
   it("links in-page sections through the home route and omits footer-only links", () => {

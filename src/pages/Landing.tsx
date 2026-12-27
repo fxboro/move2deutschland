@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { GraduationCap, Briefcase, ArrowRight, Compass, Calculator, ListChecks, FileCheck2 } from "lucide-react";
+import { GraduationCap, Briefcase, ArrowRight, Compass, Calculator, ListChecks, FileCheck2, Pause, Play } from "lucide-react";
 import LeadQuestionnaire from "../components/LeadQuestionnaire";
 import FAQ from "../components/FAQ";
 import Navbar from "../components/Navbar";
@@ -24,6 +24,7 @@ export default function Landing() {
   const [resume, setResume] = useState(false);
   const [presetGoal, setPresetGoal] = useState<Goal | undefined>(undefined);
   const [quizKey, setQuizKey] = useState(0);
+  const [isHeroMotionPaused, setIsHeroMotionPaused] = useState(false);
 
   useEffect(() => {
     document.title = "Move2Deutschland | Study & Work in Germany from Africa";
@@ -55,13 +56,17 @@ export default function Landing() {
 
       <main id="main-content" tabIndex={-1}>
         {/* 1. Value proposition */}
-        <section aria-labelledby="hero-heading" className="relative isolate overflow-hidden bg-prussian-blue text-white">
+        <section
+          aria-labelledby="hero-heading"
+          data-motion-paused={isHeroMotionPaused ? "true" : undefined}
+          className="relative isolate overflow-hidden overflow-clip bg-prussian-blue text-white"
+        >
           {/*
             Hero image is the LCP candidate, so it is a real <img> (discoverable by the
             preload scanner) with fetchpriority="high" rather than a CSS background.
             Modern formats first; the browser picks the first type it supports.
           */}
-          <picture className="absolute inset-0 -z-20">
+          <picture className="hero-motion-layer absolute inset-0 -z-20">
             <source
               type="image/avif"
               srcSet="/images/hero/hero-640.avif 640w, /images/hero/hero-1024.avif 1024w"
@@ -80,7 +85,7 @@ export default function Landing() {
               width={1024}
               height={1024}
               fetchPriority="high"
-              className="h-full w-full object-cover object-[center_45%]"
+              className="hero-motion-img h-full w-full object-cover object-[center_45%]"
             />
           </picture>
           {/*
@@ -91,7 +96,7 @@ export default function Landing() {
             aria-hidden="true"
             className="absolute inset-0 -z-10 bg-gradient-to-b from-prussian-blue/85 via-prussian-blue/70 to-prussian-blue/90 md:bg-gradient-to-r md:from-prussian-blue/95 md:via-prussian-blue/75 md:via-55% md:to-prussian-blue/15"
           />
-          <div className="container-page pb-14 pt-32 sm:pt-36 md:pb-24 md:pt-40">
+          <div className="container-page pb-20 pt-32 sm:pb-20 sm:pt-36 md:pb-24 md:pt-40">
             <h1 id="hero-heading" className="font-heading text-display font-bold max-w-3xl">
               Find your route to Germany, <span className="text-gold">with clear costs and next steps</span>
             </h1>
@@ -133,6 +138,15 @@ export default function Landing() {
               ))}
             </ul>
           </div>
+          <button
+            type="button"
+            onClick={() => setIsHeroMotionPaused((paused) => !paused)}
+            aria-label={isHeroMotionPaused ? "Play background motion" : "Pause background motion"}
+            className="hero-motion-toggle absolute bottom-4 left-4 sm:left-auto sm:right-4 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/30 bg-prussian-blue/80 px-3.5 py-2 text-xs font-semibold text-white hover:bg-prussian-blue cursor-pointer"
+          >
+            {isHeroMotionPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+            <span className="hidden sm:inline">{isHeroMotionPaused ? "Play motion" : "Pause motion"}</span>
+          </button>
         </section>
 
         {/* 2. Pathway choice */}

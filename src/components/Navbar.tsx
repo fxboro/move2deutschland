@@ -112,7 +112,11 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
   }, [isMobileMenuOpen]);
 
   // Explicit header states: top, scrolled, and mobile (menu open). All states
-  // use a solid navy background so white text always has >= 7:1 contrast.
+  // use a dark-tinted translucent navy glass surface (`bg-prussian-blue/35`
+  // over the dark top hero and `bg-prussian-blue/65` when scrolled or on inner
+  // pages) so scrolling content blurs subtly through while keeping white text
+  // >= 4.5:1 over pure white, with @supports / prefers-reduced-transparency /
+  // forced-colors fallbacks in src/index.css.
   const isSolid = isAlwaysSolid || isScrolled;
   const headerState = isMobileMenuOpen ? "mobile" : isSolid ? "scrolled" : "top";
 
@@ -124,8 +128,10 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
     <nav
       aria-label="Primary"
       data-header-state={headerState}
-      className={`fixed top-4 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl px-4 md:px-8 flex justify-between items-center z-50 rounded-2xl transition-[padding,box-shadow] duration-200 bg-prussian-blue text-white border border-white/10 ${
-        isSolid ? "py-2.5 shadow-lg" : "py-3.5 shadow-md"
+      className={`navbar-glass fixed top-4 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl px-4 md:px-8 flex justify-between items-center z-50 rounded-2xl transition-[background-color,padding,box-shadow] duration-200 text-white border border-white/20 backdrop-blur-md backdrop-saturate-150 ${
+        isSolid
+          ? "bg-prussian-blue/65 py-2.5"
+          : "bg-prussian-blue/35 py-3.5"
       }`}
     >
       {/* Brand Logo */}
@@ -143,8 +149,8 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
                 aria-current={active ? "page" : undefined}
                 className={`inline-flex items-center min-h-11 px-2 xl:px-3 text-xs xl:text-sm font-semibold whitespace-nowrap rounded-lg border-b-2 transition-colors duration-200 ${
                   active
-                    ? "text-gold border-gold"
-                    : "text-white border-transparent hover:text-gold"
+                    ? "text-gold-bright border-gold-bright bg-prussian-blue-dark/45"
+                    : "text-white border-transparent hover:text-gold-bright"
                 }`}
               >
                 {link.label}
@@ -191,7 +197,7 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                  className="absolute right-0 mt-3 w-56 bg-white/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-white/50 overflow-hidden z-[60]"
+                  className="absolute right-0 mt-3 w-56 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-[60]"
                 >
                   <div className="p-4 border-b border-slate-100">
                     <p className="text-sm font-bold text-prussian-blue truncate">
@@ -239,7 +245,7 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
           <>
             <Link
               to={authUrl({ mode: "login", redirect: "/dashboard" })}
-              className="inline-flex items-center justify-center min-h-11 bg-transparent text-white border border-white/40 font-semibold py-2 px-4 xl:px-6 rounded-full hover:bg-white/10 transition-colors text-xs xl:text-sm"
+              className="inline-flex items-center justify-center min-h-11 bg-transparent text-white border border-white/45 font-semibold py-2 px-4 xl:px-6 rounded-full hover:bg-white/15 transition-colors text-xs xl:text-sm"
             >
               Log in
             </Link>

@@ -343,3 +343,97 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* ---- Homepage Hero Subtle Motion ---- */
+@keyframes hero-ambient-drift {
+  0% {
+    scale: 1.03;
+    translate: 0% 0%;
+  }
+  100% {
+    scale: 1.08;
+    translate: -1.5% -1%;
+  }
+}
+
+@keyframes hero-scroll-parallax {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 8%;
+  }
+}
+
+.hero-motion-img {
+  /* Establish identity transforms so stacking context never shifts on state changes */
+  translate: 0 0;
+  scale: 1.03;
+  will-change: transform;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hero-ambient-drift 22s ease-in-out infinite alternate;
+  }
+}
+
+.hero-motion-layer {
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .hero-motion-layer {
+      animation: hero-scroll-parallax linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+[data-motion-paused="true"] .hero-motion-img,
+[data-motion-paused="true"] .hero-motion-layer {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-motion-toggle {
+    display: none;
+  }
+}
+
+/* ---- Translucent Floating Navbar Glass ---- */
+.navbar-glass {
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  box-shadow:
+    0 12px 30px -8px rgba(0, 31, 53, 0.32),
+    0 4px 12px -4px rgba(0, 31, 53, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .navbar-glass {
+    background-color: rgba(0, 49, 83, 0.94);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .navbar-glass {
+    background-color: var(--color-prussian-blue);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .navbar-glass {
+    background-color: Canvas;
+    border-color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .navbar-glass [aria-current="page"] {
+    border-bottom-color: Highlight;
+  }
+}
+
