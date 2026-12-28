@@ -1,6 +1,4 @@
-import { User } from "firebase/auth";
-import { doc, setDoc, getDoc } from "firebase/firestore";
-import { db } from "../firebase";
+import { supabase, type AppUser } from "../lib/supabase";
 
 export type AdminRole = "super_admin" | "counselor" | "document_verifier" | "user";
 
@@ -14,66 +12,65 @@ export type AdminAction =
   | "manage_testimonials"
   | "view_analytics";
 
-const ADMIN_EMAILS = ["chimadayo43@gmail.com", "admin@move2deutschland.com"];
+// In-memory role cache keyed by user ID (populated via Supabase profiles query; no hardcoded emails)
+const roleCache = new Map<string, AdminRole>();
 
 /**
- * Checks if a Firebase user has administrative privileges.
- * Checks for the 'admin' Custom Claim or designated admin emails.
+ * Retrieves the administrative role for the user from public.profiles.
  */
-export async function checkIsAdmin(user: User | null): Promise<boolean> {
-  if (!user) return false;
-  try {
-    const tokenResult = await user.getIdTokenResult(true);
-    if (tokenResult.claims.admin || tokenResult.claims.role) {
-      return true;
-    }
-  } catch (error) {
-    console.error("Error fetching custom claims:", error);
-  }
-  return !!user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
-}
-
-/**
- * Synchronous check for immediate UI rendering.
- */
-export function checkIsAdminSync(user: User | null): boolean {
-  if (!user || !user.email) return false;
-  return ADMIN_EMAILS.includes(user.email.toLowerCase());
-}
-
-/**
- * Retrieves the specific administrative role for the user.
- */
-export async function getUserRole(user: User | null): Promise<AdminRole> {
+export async function getUserRole(user: AppUser | null): Promise<AdminRole> {
   if (!user) return "user";
   try {
-    const tokenResult = await user.getIdTokenResult(true);
-    if (tokenResult.claims.role) {
-      return tokenResult.claims.role as AdminRole;
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Error fetching user role:", error.message);
+      return roleCache.get(user.id) || "user";
     }
-    if (tokenResult.claims.admin) {
-      return "super_admin";
-    }
+
+    const role = (data?.role as AdminRole) || "user";
+    roleCache.set(user.id, role);
+    return role;
   } catch (error) {
-    console.error("Error fetching user role claim:", error);
+    console.error("Error fetching user role:", error);
+    return roleCache.get(user.id) || "user";
   }
-
-  if (user.email && ADMIN_EMAILS.includes(user.email.toLowerCase())) {
-    return "super_admin";
-  }
-
-  return "user";
 }
 
 /**
- * Synchronous fallback to get user role.
+ * Checks if a user has administrative privileges based on public.profiles.role.
  */
-export function getUserRoleSync(user: User | null): AdminRole {
-  if (!user || !user.email) return "user";
-  if (ADMIN_EMAILS.includes(user.email.toLowerCase())) {
-    return "super_admin";
+export async function checkIsAdmin(user: AppUser | null): Promise<boolean> {
+  const role = await getUserRole(user);
+  return role === "super_admin" || role === "counselor" || role === "document_verifier";
+}
+
+/**
+ * Synchronous role lookup using cached profile role (never relies on hardcoded client emails).
+ */
+export function getUserRoleSync(user: AppUser | null): AdminRole {
+  if (!user) return "user";
+  return roleCache.get(user.id) || "user";
+}
+
+/**
+ * Synchronous admin check using cached profile role.
+ */
+export function checkIsAdminSync(user: AppUser | null): boolean {
+  const role = getUserRoleSync(user);
+  return role === "super_admin" || role === "counselor" || role === "document_verifier";
+}
+
+export function clearRoleCache(userId?: string): void {
+  if (userId) {
+    roleCache.delete(userId);
+  } else {
+    roleCache.clear();
   }
-  return "user";
 }
 
 /**
@@ -85,7 +82,7 @@ export function hasPermission(role: AdminRole, action: AdminAction): boolean {
   switch (action) {
     case "manage_roles":
     case "delete_user":
-      return false; // Only super_admin
+      return false;
 
     case "export_csv":
     case "update_status":
@@ -103,40 +100,40 @@ export function hasPermission(role: AdminRole, action: AdminAction): boolean {
 }
 
 /**
- * Ensures a user document exists in Firestore immediately upon sign-up.
+ * Ensures a profile row exists in public.profiles (normally created by the
+ * on_auth_user_created database trigger).
  */
-export async function ensureUserDocumentExists(user: User | null): Promise<void> {
+export async function ensureUserDocumentExists(user: AppUser | null): Promise<void> {
   if (!user) return;
   try {
-    const userRef = doc(db, "users", user.uid);
-    const docSnap = await getDoc(userRef);
-    if (!docSnap.exists()) {
-      await setDoc(
-        userRef,
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error || data) return;
+
+    await supabase.from("profiles").insert({
+      id: user.id,
+      email: user.email || "",
+      display_name: user.displayName || "Candidate",
+      status: "pending",
+      archived: false,
+      profile: {
+        name: user.displayName || "Candidate",
+        email: user.email || "",
+      },
+      documents: {},
+      activity_log: [
         {
-          uid: user.uid,
-          email: user.email || "",
-          displayName: user.displayName || "Candidate",
-          status: "pending",
-          archived: false,
-          createdAt: new Date().toISOString(),
-          profile: {
-            name: user.displayName || "Candidate",
-            email: user.email || "",
-          },
-          documents: {},
-          activityLog: [
-            {
-              action: "Account Created",
-              timestamp: new Date().toISOString(),
-              by: "User",
-            },
-          ],
+          action: "Account Created",
+          timestamp: new Date().toISOString(),
+          by: "User",
         },
-        { merge: true }
-      );
-    }
+      ],
+    });
   } catch (err) {
-    console.error("Error ensuring user document exists:", err);
+    console.error("Error ensuring user profile exists:", err);
   }
 }

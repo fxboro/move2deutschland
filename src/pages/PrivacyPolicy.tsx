@@ -348,9 +348,9 @@ export default function PrivacyPolicy() {
                     German universities for admission evaluation.
                   </li>
                   <li>
-                    <strong>Secure Infrastructure:</strong> Firebase (Google
-                    Cloud) for hosting data, authentication, and document
-                    storage.
+                    <strong>Secure Infrastructure:</strong> Supabase (EU
+                    region, Frankfurt) for database hosting, authentication, and
+                    private document storage.
                   </li>
                   <li>
                     <strong>Communication Gateways:</strong> Twilio for sending
@@ -376,7 +376,8 @@ export default function PrivacyPolicy() {
                 </h2>
                 <p className="text-slate-650 leading-relaxed mb-4">
                   All personal data and files you upload (passports,
-                  transcripts) are hosted on Firebase Storage and Firestore.
+                  transcripts) are hosted on Supabase Postgres and private
+                  Supabase Storage buckets in the EU (Frankfurt).
                 </p>
                 <p className="text-slate-650 leading-relaxed mb-4">
                   We use industry-standard security protocols to protect your
@@ -388,8 +389,9 @@ export default function PrivacyPolicy() {
                     Encryption of stored files at rest using AES-256 keys.
                   </li>
                   <li>
-                    Strict Firebase security rules that prevent users from
-                    reading other candidates' files.
+                    Strict Postgres Row Level Security (RLS) and Storage
+                    policies that prevent users from reading other candidates'
+                    files.
                   </li>
                   <li>
                     Restricted administrative panel access requiring verified

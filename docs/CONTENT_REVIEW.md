@@ -33,7 +33,7 @@ Previously, the app displayed conflicting figures across pages (`€11,208` in P
 ## 4. Contact Channels, Office Location & Response Times
 
 - **WhatsApp Number (`+234 812 345 6789`):**
-  - Sequential digits indicate a placeholder. Flagged in `CONTACT.whatsapp.verified = false` in [src/content/facts.ts](file:///c:/Users/dayoo/OneDrive/Dokumente/development/move2deutschland/src/content/facts.ts). Double-encoded `%2520` in the URL has been fixed via `whatsappLink()`.
+  - Sequential digits indicate a placeholder. The WhatsApp chat widget, links, and displayed number have been removed from the UI (`Landing.tsx`, `Contact.tsx`, `Footer.tsx`, `Dashboard.tsx`, `TermsOfService.tsx`) until a verified WhatsApp Business number is supplied. The `whatsappLink()` helper remains in [src/content/facts.ts](file:///c:/Users/dayoo/OneDrive/Dokumente/development/move2deutschland/src/content/facts.ts) (`verified = false`) for re-enablement later.
 - **Response Times:**
   - Unverified claims ("within 2 hours", "within 24 hours") were removed until confirmed via `CONTACT.responseTime`.
 - **Social Links:**

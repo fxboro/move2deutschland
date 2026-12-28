@@ -19,9 +19,7 @@ import {
   Mail,
   ShieldAlert,
 } from "lucide-react";
-import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
-import { auth, db } from "../firebase";
+import { supabase, toAppUser, type AppUser } from "../lib/supabase";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { checkIsAdmin } from "../utils/auth";
@@ -30,7 +28,7 @@ import { FINANCIAL_FACTS, formatFact } from "../content/facts";
 import { authUrl } from "../utils/navigation";
 
 export default function OpportunityCard() {
-  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [showQuiz, setShowQuiz] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const navigate = useNavigate();
@@ -71,16 +69,31 @@ export default function OpportunityCard() {
       );
     }
 
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setCurrentUser(user);
-      if (user) {
-        const isAdminUser = await checkIsAdmin(user);
-        setIsAdmin(isAdminUser);
+    let mounted = true;
+    const syncUser = async (rawUser: any) => {
+      const appUser = toAppUser(rawUser);
+      if (!mounted) return;
+      setCurrentUser(appUser);
+      if (appUser) {
+        const isAdminUser = await checkIsAdmin(appUser);
+        if (mounted) setIsAdmin(isAdminUser);
       } else {
         setIsAdmin(false);
       }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      syncUser(data.session?.user ?? null);
     });
-    return () => unsubscribe();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      syncUser(session?.user ?? null);
+    });
+
+    return () => {
+      mounted = false;
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   const handleInputChange = (field: string, value: string) => {
@@ -236,11 +249,10 @@ export default function OpportunityCard() {
 
     if (currentUser) {
       try {
-        const userDocRef = doc(db, "users", currentUser.uid);
-        await setDoc(
-          userDocRef,
-          {
-            opportunityCard: {
+        const { error } = await supabase
+          .from("profiles")
+          .update({
+            opportunity_card: {
               score: quizResult.points,
               eligible: quizResult.eligible,
               reason: quizResult.reason,
@@ -248,9 +260,10 @@ export default function OpportunityCard() {
               answers: answers,
               calculatedAt: new Date().toISOString(),
             },
-          },
-          { merge: true },
-        );
+          })
+          .eq("id", currentUser.id);
+
+        if (error) throw error;
 
         toast.success("Opportunity Card score saved successfully!");
         navigate("/dashboard");

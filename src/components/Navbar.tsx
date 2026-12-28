@@ -12,10 +12,9 @@ import {
   Compass,
   GraduationCap,
 } from "lucide-react";
-import { auth } from "../firebase";
-import { onAuthStateChanged, signOut, User } from "firebase/auth";
+import { supabase, toAppUser, type AppUser } from "../lib/supabase";
 import Logo from "./Logo";
-import { checkIsAdminSync } from "../utils/auth";
+import { checkIsAdmin, clearRoleCache } from "../utils/auth";
 import { authUrl } from "../utils/navigation";
 
 interface NavbarProps {
@@ -24,7 +23,8 @@ interface NavbarProps {
 
 export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -33,8 +33,26 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
   const location = useLocation();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+    let mounted = true;
+
+    const syncUser = async (rawUser: any) => {
+      const appUser = toAppUser(rawUser);
+      if (!mounted) return;
+      setUser(appUser);
+      if (appUser) {
+        const admin = await checkIsAdmin(appUser);
+        if (mounted) setIsAdmin(admin);
+      } else {
+        setIsAdmin(false);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      syncUser(data.session?.user ?? null);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      syncUser(session?.user ?? null);
     });
 
     const handleScroll = () => {
@@ -62,7 +80,8 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
     handleScroll();
 
     return () => {
-      unsubscribe();
+      mounted = false;
+      authListener.subscription.unsubscribe();
       window.removeEventListener("scroll", handleScroll);
       document.removeEventListener("mousedown", handleClickOutside);
     };
@@ -70,7 +89,8 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
 
   const handleSignOut = async () => {
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
+      clearRoleCache();
       setIsDropdownOpen(false);
       navigate("/");
     } catch (error) {
@@ -219,7 +239,7 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
                       />
                       Go to Dashboard
                     </Link>
-                    {checkIsAdminSync(user) && (
+                    {isAdmin && (
                       <Link
                         to="/admin"
                         onClick={() => setIsDropdownOpen(false)}
@@ -347,7 +367,7 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
                 >
                   Dashboard
                 </Link>
-                {checkIsAdminSync(user) && (
+                {isAdmin && (
                   <Link
                     to="/admin"
                     onClick={() => setIsMobileMenuOpen(false)}

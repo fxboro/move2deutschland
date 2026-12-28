@@ -1,17 +1,4 @@
-import {
-  collection,
-  onSnapshot,
-  doc,
-  updateDoc,
-  deleteDoc,
-  setDoc,
-  addDoc,
-  serverTimestamp,
-  query,
-  orderBy,
-  limit,
-} from "firebase/firestore";
-import { db, auth } from "../firebase";
+import { supabase } from "../lib/supabase";
 import { AdminRole } from "../utils/auth";
 
 export interface UserItem {
@@ -22,6 +9,7 @@ export interface UserItem {
   status?: string;
   archived?: boolean;
   role?: AdminRole;
+  adminNotes?: string;
   createdAt?: any;
   profile?: {
     name?: string;
@@ -36,12 +24,14 @@ export interface UserItem {
   documents?: Record<
     string,
     {
+      path?: string;
       url?: string;
       status?: "verified" | "action_required" | "pending";
       feedback?: string;
       uploadedAt?: string;
     }
   >;
+  opportunityCard?: any;
   activityLog?: Array<{
     action: string;
     timestamp: string;
@@ -59,7 +49,7 @@ export interface ApplicationItem {
   germanGrade: number;
   transcriptUrl?: string;
   passportUrl?: string;
-  status: "pending" | "under_review" | "approved" | "rejected";
+  status: "pending" | "submitted" | "under_review" | "approved" | "rejected";
   assignedCounselor?: string;
   notes?: string;
   createdAt: any;
@@ -71,6 +61,7 @@ export interface ContactSubmissionItem {
   name: string;
   email: string;
   phone?: string;
+  subject?: string;
   message: string;
   status: "new" | "in_progress" | "resolved";
   assignedTo?: string;
@@ -111,100 +102,214 @@ export interface AdminNotification {
   targetId?: string;
 }
 
+export function mapProfileRow(row: any): UserItem {
+  return {
+    id: row.id,
+    uid: row.id,
+    email: row.email || "",
+    displayName: row.display_name || row.profile?.name || "Candidate",
+    status: row.status || "pending",
+    archived: Boolean(row.archived),
+    role: (row.role as AdminRole) || "user",
+    adminNotes: row.admin_notes || "",
+    createdAt: row.created_at,
+    profile: row.profile || {},
+    documents: row.documents || {},
+    opportunityCard: row.opportunity_card || null,
+    activityLog: Array.isArray(row.activity_log) ? row.activity_log : [],
+  };
+}
+
+function mapApplicationRow(row: any): ApplicationItem {
+  return {
+    id: row.id,
+    uid: row.user_id,
+    fullName: row.full_name || "",
+    email: row.email || undefined,
+    phone: row.phone || undefined,
+    nigerianCgpa: Number(row.nigerian_cgpa ?? 0),
+    germanGrade: Number(row.german_grade ?? 0),
+    transcriptUrl: row.transcript_url || undefined,
+    passportUrl: row.passport_url || undefined,
+    status: row.status || "pending",
+    assignedCounselor: row.assigned_counselor || undefined,
+    notes: row.notes || undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapContactRow(row: any): ContactSubmissionItem {
+  return {
+    id: row.id,
+    name: row.name || "",
+    email: row.email || "",
+    phone: row.phone || undefined,
+    subject: row.subject || undefined,
+    message: row.message || "",
+    status: row.status || "new",
+    assignedTo: row.assigned_to || undefined,
+    adminNotes: row.admin_notes || undefined,
+    createdAt: row.created_at,
+  };
+}
+
+function mapTestimonialRow(row: any): TestimonialItem {
+  return {
+    id: row.id,
+    name: row.name || "",
+    fromLocation: row.from_location || "",
+    toLocation: row.to_location || "",
+    university: row.university || "",
+    programme: row.programme || "",
+    quote: row.quote || "",
+    photoUrl: row.photo_url || undefined,
+    approved: Boolean(row.approved),
+    createdAt: row.created_at,
+  };
+}
+
+function mapAuditLogRow(row: any): AuditLogItem {
+  return {
+    id: row.id,
+    action: row.action || "",
+    targetId: row.target_id || undefined,
+    details: row.details || undefined,
+    by: row.by || "Admin",
+    timestamp: row.created_at,
+  };
+}
+
 /**
- * Subscribes to the candidates/users collection in real-time.
+ * Subscribes to public.profiles in real time.
  */
 export function subscribeToUsers(
   onUpdate: (users: UserItem[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
 ): () => void {
-  const q = collection(db, "users");
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const data = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      })) as UserItem[];
-      onUpdate(data);
-    },
-    (err) => {
-      console.error("Users subscription error:", err);
-      if (onError) onError(err);
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Users fetch error:", error);
+      onError?.(new Error(error.message));
+      return;
     }
-  );
+    onUpdate((data || []).map(mapProfileRow));
+  };
+
+  load();
+  const channel = supabase
+    .channel("admin-profiles")
+    .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
+      load();
+    })
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
 }
 
 /**
- * Subscribes to the applications collection in real-time.
+ * Subscribes to public.applications in real time.
  */
 export function subscribeToApplications(
   onUpdate: (apps: ApplicationItem[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
 ): () => void {
-  const q = collection(db, "applications");
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const data = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      })) as ApplicationItem[];
-      onUpdate(data);
-    },
-    (err) => {
-      console.error("Applications subscription error:", err);
-      if (onError) onError(err);
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("applications")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Applications fetch error:", error);
+      onError?.(new Error(error.message));
+      return;
     }
-  );
+    onUpdate((data || []).map(mapApplicationRow));
+  };
+
+  load();
+  const channel = supabase
+    .channel("admin-applications")
+    .on("postgres_changes", { event: "*", schema: "public", table: "applications" }, () => {
+      load();
+    })
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
 }
 
 /**
- * Subscribes to the contact submissions (inquiries) collection in real-time.
+ * Subscribes to public.contact_submissions in real time.
  */
 export function subscribeToContactSubmissions(
   onUpdate: (inquiries: ContactSubmissionItem[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
 ): () => void {
-  const q = collection(db, "contactSubmissions");
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const data = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      })) as ContactSubmissionItem[];
-      onUpdate(data);
-    },
-    (err) => {
-      console.error("Contact inquiries subscription error:", err);
-      if (onError) onError(err);
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("contact_submissions")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Contact inquiries fetch error:", error);
+      onError?.(new Error(error.message));
+      return;
     }
-  );
+    onUpdate((data || []).map(mapContactRow));
+  };
+
+  load();
+  const channel = supabase
+    .channel("admin-contact-submissions")
+    .on("postgres_changes", { event: "*", schema: "public", table: "contact_submissions" }, () => {
+      load();
+    })
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
 }
 
 /**
- * Subscribes to the testimonials collection in real-time.
+ * Subscribes to public.testimonials in real time.
  */
 export function subscribeToTestimonials(
   onUpdate: (testimonials: TestimonialItem[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
 ): () => void {
-  const q = collection(db, "testimonials");
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const data = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      })) as TestimonialItem[];
-      onUpdate(data);
-    },
-    (err) => {
-      console.error("Testimonials subscription error:", err);
-      if (onError) onError(err);
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("testimonials")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Testimonials fetch error:", error);
+      onError?.(new Error(error.message));
+      return;
     }
-  );
+    onUpdate((data || []).map(mapTestimonialRow));
+  };
+
+  load();
+  const channel = supabase
+    .channel("admin-testimonials")
+    .on("postgres_changes", { event: "*", schema: "public", table: "testimonials" }, () => {
+      load();
+    })
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
 }
 
 /**
@@ -212,107 +317,88 @@ export function subscribeToTestimonials(
  */
 export function subscribeToAuditLogs(
   onUpdate: (logs: AuditLogItem[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
 ): () => void {
-  const q = query(collection(db, "auditLogs"), orderBy("timestamp", "desc"), limit(50));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const data = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      })) as AuditLogItem[];
-      onUpdate(data);
-    },
-    (err) => {
-      // In case indexing isn't set up yet, fall back without order
-      const fallbackQuery = collection(db, "auditLogs");
-      return onSnapshot(fallbackQuery, (snap) => {
-        const data = snap.docs.map((d) => ({
-          id: d.id,
-          ...d.data(),
-        })) as AuditLogItem[];
-        onUpdate(data);
-      });
-    }
-  );
-}
-
-/**
- * Live multi-collection notification listener using snapshot.docChanges().
- */
-export function subscribeToAdminNotifications(
-  onNotification: (notif: AdminNotification) => void
-): () => void {
-  let isInitialLoadApps = true;
-  let isInitialLoadContact = true;
-
-  // Watch for new applications
-  const unsubsApps = onSnapshot(collection(db, "applications"), (snapshot) => {
-    if (isInitialLoadApps) {
-      isInitialLoadApps = false;
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("audit_logs")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) {
+      console.error("Audit logs fetch error:", error);
+      onError?.(new Error(error.message));
       return;
     }
-    snapshot.docChanges().forEach((change) => {
-      if (change.type === "added") {
-        const app = change.doc.data() as ApplicationItem;
-        onNotification({
-          id: `notif-app-${change.doc.id}-${Date.now()}`,
-          title: "New Application Received",
-          message: `${app.fullName || "A candidate"} submitted a placement application.`,
-          type: "application",
-          timestamp: new Date().toISOString(),
-          read: false,
-          linkTab: "applications",
-          targetId: change.doc.id,
-        });
-      }
-    });
-  });
+    onUpdate((data || []).map(mapAuditLogRow));
+  };
 
-  // Watch for new contact inquiries
-  const unsubsContact = onSnapshot(collection(db, "contactSubmissions"), (snapshot) => {
-    if (isInitialLoadContact) {
-      isInitialLoadContact = false;
-      return;
-    }
-    snapshot.docChanges().forEach((change) => {
-      if (change.type === "added") {
-        const inquiry = change.doc.data() as ContactSubmissionItem;
-        onNotification({
-          id: `notif-inquiry-${change.doc.id}-${Date.now()}`,
-          title: "New Contact Lead Received",
-          message: `${inquiry.name || "A visitor"} submitted an inquiry: "${(inquiry.message || "").slice(0, 40)}..."`,
-          type: "inquiry",
-          timestamp: new Date().toISOString(),
-          read: false,
-          linkTab: "inquiries",
-          targetId: change.doc.id,
-        });
-      }
-    });
-  });
+  load();
+  const channel = supabase
+    .channel("admin-audit-logs")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "audit_logs" }, () => {
+      load();
+    })
+    .subscribe();
 
   return () => {
-    unsubsApps();
-    unsubsContact();
+    supabase.removeChannel(channel);
   };
 }
 
 /**
- * Updates application status in Firestore.
+ * Live multi-table notification listener via Supabase Realtime INSERT events.
+ */
+export function subscribeToAdminNotifications(
+  onNotification: (notif: AdminNotification) => void,
+): () => void {
+  const channel = supabase
+    .channel("admin-notifications")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "applications" }, (payload) => {
+      const app = payload.new as any;
+      onNotification({
+        id: `notif-app-${app.id}-${Date.now()}`,
+        title: "New Application Received",
+        message: `${app.full_name || "A candidate"} submitted a placement application.`,
+        type: "application",
+        timestamp: new Date().toISOString(),
+        read: false,
+        linkTab: "applications",
+        targetId: app.id,
+      });
+    })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "contact_submissions" }, (payload) => {
+      const inquiry = payload.new as any;
+      onNotification({
+        id: `notif-inquiry-${inquiry.id}-${Date.now()}`,
+        title: "New Contact Lead Received",
+        message: `${inquiry.name || "A visitor"} submitted an inquiry: "${(inquiry.message || "").slice(0, 40)}..."`,
+        type: "inquiry",
+        timestamp: new Date().toISOString(),
+        read: false,
+        linkTab: "inquiries",
+        targetId: inquiry.id,
+      });
+    })
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+/**
+ * Updates application status in Supabase.
  */
 export async function updateApplicationStatus(
   appId: string,
   newStatus: "pending" | "under_review" | "approved" | "rejected",
-  notes?: string
+  notes?: string,
 ): Promise<void> {
-  const appRef = doc(db, "applications", appId);
-  await updateDoc(appRef, {
-    status: newStatus,
-    updatedAt: serverTimestamp(),
-    ...(notes ? { notes } : {}),
-  });
+  const updatePayload: Record<string, unknown> = { status: newStatus };
+  if (notes !== undefined) updatePayload.notes = notes;
+  const { error } = await supabase.from("applications").update(updatePayload).eq("id", appId);
+  if (error) throw error;
   await recordAuditLog(`Application status updated to ${newStatus}`, appId);
 }
 
@@ -322,14 +408,15 @@ export async function updateApplicationStatus(
 export async function updateContactStatus(
   submissionId: string,
   status: "new" | "in_progress" | "resolved",
-  adminNotes?: string
+  adminNotes?: string,
 ): Promise<void> {
-  const subRef = doc(db, "contactSubmissions", submissionId);
-  await updateDoc(subRef, {
-    status,
-    ...(adminNotes !== undefined ? { adminNotes } : {}),
-    updatedAt: serverTimestamp(),
-  });
+  const updatePayload: Record<string, unknown> = { status };
+  if (adminNotes !== undefined) updatePayload.admin_notes = adminNotes;
+  const { error } = await supabase
+    .from("contact_submissions")
+    .update(updatePayload)
+    .eq("id", submissionId);
+  if (error) throw error;
   await recordAuditLog(`Inquiry marked as ${status}`, submissionId);
 }
 
@@ -338,16 +425,16 @@ export async function updateContactStatus(
  */
 export async function toggleTestimonialApproval(
   testimonialId: string,
-  currentApproved: boolean
+  currentApproved: boolean,
 ): Promise<void> {
-  const docRef = doc(db, "testimonials", testimonialId);
-  await updateDoc(docRef, {
-    approved: !currentApproved,
-    updatedAt: serverTimestamp(),
-  });
+  const { error } = await supabase
+    .from("testimonials")
+    .update({ approved: !currentApproved })
+    .eq("id", testimonialId);
+  if (error) throw error;
   await recordAuditLog(
     `Testimonial ${!currentApproved ? "Approved" : "Unapproved"}`,
-    testimonialId
+    testimonialId,
   );
 }
 
@@ -355,7 +442,8 @@ export async function toggleTestimonialApproval(
  * Deletes a testimonial (Super Admin only).
  */
 export async function deleteTestimonial(testimonialId: string): Promise<void> {
-  await deleteDoc(doc(db, "testimonials", testimonialId));
+  const { error } = await supabase.from("testimonials").delete().eq("id", testimonialId);
+  if (error) throw error;
   await recordAuditLog("Deleted testimonial", testimonialId);
 }
 
@@ -363,28 +451,42 @@ export async function deleteTestimonial(testimonialId: string): Promise<void> {
  * Creates a new testimonial.
  */
 export async function createTestimonial(
-  item: Omit<TestimonialItem, "id" | "createdAt">
+  item: Omit<TestimonialItem, "id" | "createdAt">,
 ): Promise<string> {
-  const docRef = await addDoc(collection(db, "testimonials"), {
-    ...item,
-    createdAt: serverTimestamp(),
-  });
-  await recordAuditLog(`Created testimonial for ${item.name}`, docRef.id);
-  return docRef.id;
+  const { data, error } = await supabase
+    .from("testimonials")
+    .insert({
+      name: item.name,
+      from_location: item.fromLocation,
+      to_location: item.toLocation,
+      university: item.university,
+      programme: item.programme,
+      quote: item.quote,
+      photo_url: item.photoUrl || null,
+      approved: item.approved,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  await recordAuditLog(`Created testimonial for ${item.name}`, data.id);
+  return data.id;
 }
 
 /**
- * Appends an entry to the audit log collection.
+ * Appends an entry to public.audit_logs.
  */
-export async function recordAuditLog(action: string, targetId?: string, details?: string): Promise<void> {
+export async function recordAuditLog(
+  action: string,
+  targetId?: string,
+  details?: string,
+): Promise<void> {
   try {
-    const user = auth.currentUser;
-    await addDoc(collection(db, "auditLogs"), {
+    const { data } = await supabase.auth.getUser();
+    await supabase.from("audit_logs").insert({
       action,
-      targetId: targetId || null,
+      target_id: targetId || null,
       details: details || null,
-      by: user?.email || "Admin",
-      timestamp: serverTimestamp(),
+      by: data.user?.email || "Admin",
     });
   } catch (err) {
     console.warn("Audit log creation bypassed:", err);

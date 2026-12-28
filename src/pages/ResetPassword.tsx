@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
-import { verifyPasswordResetCode, confirmPasswordReset } from "firebase/auth";
 import {
   Lock,
   ArrowRight,
@@ -10,13 +9,14 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
-import { auth } from "../firebase";
+import { supabase } from "../lib/supabase";
 import Logo from "../components/Logo";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const oobCode = searchParams.get("oobCode");
+  const code = searchParams.get("code");
+  const errorDesc = searchParams.get("error_description");
 
   const [isVerifying, setIsVerifying] = useState(true);
   const [email, setEmail] = useState<string | null>(null);
@@ -40,27 +40,63 @@ export default function ResetPassword() {
       );
     }
 
-    if (!oobCode) {
-      setVerificationError(
-        "Missing password reset code. Please request a new link.",
-      );
-      setIsVerifying(false);
-      return;
-    }
+    let mounted = true;
 
-    // Verify action code on mount
-    verifyPasswordResetCode(auth, oobCode)
-      .then((userEmail) => {
-        setEmail(userEmail);
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      if (event === "PASSWORD_RECOVERY" || (session?.user && isVerifying)) {
+        setEmail(session?.user?.email ?? null);
+        setVerificationError(null);
         setIsVerifying(false);
-      })
-      .catch((err: any) => {
+      }
+    });
+
+    const verifyRecovery = async () => {
+      if (errorDesc) {
+        if (mounted) {
+          setVerificationError(errorDesc);
+          setIsVerifying(false);
+        }
+        return;
+      }
+
+      if (code) {
+        const { data, error: exchangeErr } = await supabase.auth.exchangeCodeForSession(code);
+        if (!mounted) return;
+        if (exchangeErr) {
+          setVerificationError(
+            exchangeErr.message || "The password reset link is invalid or has expired.",
+          );
+          setIsVerifying(false);
+          return;
+        }
+        if (data.session?.user) {
+          setEmail(data.session.user.email ?? null);
+          setIsVerifying(false);
+          return;
+        }
+      }
+
+      const { data } = await supabase.auth.getSession();
+      if (!mounted) return;
+      if (data.session?.user) {
+        setEmail(data.session.user.email ?? null);
+        setIsVerifying(false);
+      } else {
         setVerificationError(
-          err.message || "The password reset link is invalid or has expired.",
+          "Missing or expired password reset link. Please request a new reset email.",
         );
         setIsVerifying(false);
-      });
-  }, [oobCode]);
+      }
+    };
+
+    verifyRecovery();
+
+    return () => {
+      mounted = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, [code, errorDesc]);
 
   const getPasswordStrength = (pass: string) => {
     if (!pass) return { score: 0, label: "", color: "bg-slate-200" };
@@ -78,7 +114,6 @@ export default function ResetPassword() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!oobCode) return;
 
     if (password.length < 8) {
       setError("Password must be at least 8 characters long.");
@@ -94,14 +129,14 @@ export default function ResetPassword() {
     setError(null);
 
     try {
-      await confirmPasswordReset(auth, oobCode, password);
+      const { error: updateErr } = await supabase.auth.updateUser({ password });
+      if (updateErr) throw updateErr;
       setSuccess(true);
-      // Automatically redirect after 3 seconds
       setTimeout(() => {
         navigate("/auth");
       }, 3000);
     } catch (err: any) {
-      setError(err.message || "Failed to reset password. Please try again.");
+      setError(err?.message || "Failed to reset password. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -109,20 +144,8 @@ export default function ResetPassword() {
 
   return (
     <div className="min-h-screen flex items-center justify-center font-sans relative overflow-hidden bg-slate-900">
-      {/* Background Image with slow Ken Burns effect */}
       <div className="absolute inset-0 overflow-hidden z-0">
-        <motion.div
-          animate={{
-            scale: [1, 1.08, 1],
-            x: [0, -10, 0],
-            y: [0, -5, 0],
-          }}
-          transition={{
-            duration: 30,
-            ease: "linear",
-            repeat: Infinity,
-            repeatType: "mirror",
-          }}
+        <div
           className="w-full h-full bg-cover bg-center opacity-40"
           style={{
             backgroundImage:
@@ -132,7 +155,6 @@ export default function ResetPassword() {
         <div className="absolute inset-0 bg-gradient-to-tr from-prussian-blue via-prussian-blue/80 to-transparent z-10"></div>
       </div>
 
-      {/* Main card */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -148,19 +170,19 @@ export default function ResetPassword() {
               size={40}
               className="animate-spin text-prussian-blue mx-auto mb-4"
             />
-            <p className="text-slate-500 font-semibold">
+            <p className="text-slate-600 font-semibold">
               Verifying your reset link...
             </p>
           </div>
         ) : verificationError ? (
           <div className="text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6 text-red-600 ">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6 text-red-600">
               <AlertCircle size={32} />
             </div>
-            <h2 className="text-2xl font-bold mb-3 text-prussian-blue ">
+            <h2 className="text-2xl font-bold mb-3 text-prussian-blue">
               Link Verification Failed
             </h2>
-            <p className="text-slate-500 mb-8">{verificationError}</p>
+            <p className="text-slate-600 mb-8">{verificationError}</p>
             <Link
               to="/auth"
               className="inline-flex items-center text-sm font-bold text-prussian-blue hover:underline"
@@ -171,13 +193,13 @@ export default function ResetPassword() {
           </div>
         ) : success ? (
           <div className="text-center py-4">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-green-600 ">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-green-600">
               <CheckCircle2 size={32} />
             </div>
-            <h2 className="text-2xl font-bold mb-3 text-prussian-blue ">
+            <h2 className="text-2xl font-bold mb-3 text-prussian-blue">
               Password Updated!
             </h2>
-            <p className="text-slate-500 mb-8">
+            <p className="text-slate-600 mb-8">
               Your password has been reset successfully. You will be redirected
               to the login page shortly...
             </p>
@@ -197,9 +219,14 @@ export default function ResetPassword() {
             <h2 className="font-heading text-2xl font-extrabold text-prussian-blue mb-2">
               Choose new password
             </h2>
-            <p className="text-slate-500 mb-6 text-sm">
-              Enter a strong, secure new password for{" "}
-              <span className="font-bold text-prussian-blue ">{email}</span>.
+            <p className="text-slate-600 mb-6 text-sm">
+              Enter a strong, secure new password
+              {email ? (
+                <>
+                  {" "}for <span className="font-bold text-prussian-blue">{email}</span>
+                </>
+              ) : null}
+              .
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -228,19 +255,18 @@ export default function ResetPassword() {
                       <span
                         className={`font-extrabold ${
                           getPasswordStrength(password).score <= 1
-                            ? "text-red-500"
+                            ? "text-red-600"
                             : getPasswordStrength(password).score <= 3
-                              ? "text-yellow-600"
-                              : "text-green-600"
+                              ? "text-amber-700"
+                              : "text-emerald-700"
                         }`}
                       >
                         {getPasswordStrength(password).label}
                       </span>
                     </div>
                     <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{
+                      <div
+                        style={{
                           width: `${(getPasswordStrength(password).score / 4) * 100}%`,
                           backgroundColor:
                             getPasswordStrength(password).score <= 1
@@ -276,7 +302,7 @@ export default function ResetPassword() {
               </div>
 
               {error && (
-                <div className="p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100 ">
+                <div className="p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-200">
                   {error}
                 </div>
               )}

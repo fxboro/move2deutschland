@@ -5,38 +5,42 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Auth from '../src/pages/Auth';
 import { ToastProvider } from '../src/components/Toast';
-import * as firebaseAuth from 'firebase/auth';
+import * as supabaseLib from '../src/lib/supabase';
 import * as authUtils from '../src/utils/auth';
 
 // ---------------------------------------------------------
 // 1. Module Mocks
 // ---------------------------------------------------------
 
-// Mock firebase/auth
-vi.mock('firebase/auth', () => ({
-  getAuth: () => ({}),
-  signInWithPopup: vi.fn(),
-  signInWithEmailAndPassword: vi.fn(),
-  createUserWithEmailAndPassword: vi.fn(),
-  updateProfile: vi.fn(),
-  sendEmailVerification: vi.fn(),
-  sendPasswordResetEmail: vi.fn(),
-  onAuthStateChanged: vi.fn((_auth: any, cb: any) => {
-    cb(null);
-    return () => {};
-  }),
-  setPersistence: vi.fn().mockResolvedValue(undefined),
-  browserLocalPersistence: { type: 'LOCAL' },
-  browserSessionPersistence: { type: 'SESSION' },
+vi.mock('../src/lib/supabase', () => ({
+  SITE_URL: 'https://move2deutschland.netlify.app',
+  setSessionPersistence: vi.fn(),
+  toAppUser: (user: any) =>
+    user
+      ? {
+          id: user.id,
+          uid: user.id,
+          email: user.email ?? null,
+          displayName: user.user_metadata?.full_name ?? null,
+          photoURL: null,
+          emailVerified: Boolean(user.email_confirmed_at),
+          raw: user,
+        }
+      : null,
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      onAuthStateChange: vi.fn(() => ({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      })),
+      signInWithPassword: vi.fn(),
+      signUp: vi.fn(),
+      signInWithOAuth: vi.fn(),
+      resetPasswordForEmail: vi.fn(),
+    },
+  },
 }));
 
-// Mock the local firebase config module
-vi.mock('../src/firebase', () => ({
-  auth: { currentUser: null },
-  googleProvider: {},
-}));
-
-// Mock motion/react to prevent styling/animation complications
 vi.mock('motion/react', () => ({
   motion: {
     div: React.forwardRef(({ children, ...props }: any, ref) => <div ref={ref} {...props}>{children}</div>),
@@ -45,7 +49,6 @@ vi.mock('motion/react', () => ({
   AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
 
-// Mock lucide-react to avoid importing complex SVG bundles
 vi.mock('lucide-react', () => ({
   ArrowLeft: () => <span>ArrowLeft</span>,
   Mail: () => <span>Mail</span>,
@@ -60,7 +63,6 @@ vi.mock('lucide-react', () => ({
   Info: () => <span>Info</span>,
 }));
 
-// Mock Logo component
 vi.mock('../src/components/Logo', () => ({
   default: () => <div>Logo</div>,
 }));
@@ -73,15 +75,17 @@ vi.mock('../src/utils/auth', () => ({
 describe('Auth Page - Reset Password Feature', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Stub alert
-    window.alert = vi.fn();
+    vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({ data: { session: null } } as any);
+    sessionStorage.clear();
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it('should toggle forgot password mode and trigger sendPasswordResetEmail upon submission', async () => {
+  it('should toggle forgot password mode and trigger resetPasswordForEmail upon submission', async () => {
+    vi.mocked(supabaseLib.supabase.auth.resetPasswordForEmail).mockResolvedValueOnce({ data: {}, error: null } as any);
+
     render(
       <ToastProvider>
         <MemoryRouter>
@@ -90,46 +94,36 @@ describe('Auth Page - Reset Password Feature', () => {
       </ToastProvider>
     );
 
-    // 1. Verify we start in standard Login Mode
     expect(screen.getByText('Welcome back')).toBeDefined();
 
-    // Find the Forgot Password button
-    const forgotPasswordBtn = screen.getByText('Forgot password?');
-    expect(forgotPasswordBtn).toBeDefined();
+    fireEvent.click(screen.getByText('Forgot password?'));
 
-    // 2. Click the Forgot Password button
-    fireEvent.click(forgotPasswordBtn);
-
-    // 3. Verify screen title changes to "Reset password"
     expect(screen.getByRole('heading', { name: 'Reset password' })).toBeDefined();
-    expect(screen.getByPlaceholderText('you@example.com')).toBeDefined();
-
-    // Verify password field is no longer rendered in Forgot Password view
     expect(screen.queryByPlaceholderText('••••••••')).toBeNull();
 
-    // 4. Fill in the email address
-    const emailInput = screen.getByPlaceholderText('you@example.com');
-    fireEvent.change(emailInput, { target: { value: 'candidate@example.com' } });
-
-    // 5. Submit the form
-    const submitBtn = screen.getByRole('button', { name: /Send Reset Link/i });
-    fireEvent.click(submitBtn);
-
-    // 6. Verify that sendPasswordResetEmail is called with the auth instance and correct email
-    await waitFor(() => {
-      expect(firebaseAuth.sendPasswordResetEmail).toHaveBeenCalled();
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), {
+      target: { value: 'candidate@example.com' },
     });
 
-    // 7. Verify that it switches back to Login mode
+    fireEvent.click(screen.getByRole('button', { name: /Send Reset Link/i }));
+
+    await waitFor(() => {
+      expect(supabaseLib.supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith(
+        'candidate@example.com',
+        { redirectTo: 'https://move2deutschland.netlify.app/reset-password' }
+      );
+    });
+
     await waitFor(() => {
       expect(screen.getByText('Welcome back')).toBeDefined();
     });
   });
 
-  it('should display error message if sendPasswordResetEmail rejects', async () => {
-    // Stub sendPasswordResetEmail to reject
-    const mockError = new Error('Firebase: Error (auth/user-not-found).');
-    vi.mocked(firebaseAuth.sendPasswordResetEmail).mockRejectedValueOnce(mockError);
+  it('should display sanitized error message if resetPasswordForEmail fails', async () => {
+    vi.mocked(supabaseLib.supabase.auth.resetPasswordForEmail).mockResolvedValueOnce({
+      data: null,
+      error: { message: 'User not found' },
+    } as any);
 
     render(
       <ToastProvider>
@@ -139,21 +133,16 @@ describe('Auth Page - Reset Password Feature', () => {
       </ToastProvider>
     );
 
-    // Go to forgot password screen
     fireEvent.click(screen.getByText('Forgot password?'));
-
-    // Fill in email
-    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'unknown@example.com' } });
-
-    // Submit
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), {
+      target: { value: 'unknown@example.com' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Send Reset Link/i }));
 
-    // Wait for sanitized error message to render
     await waitFor(() => {
       expect(screen.getByText('Authentication failed. Please check your details and try again.')).toBeDefined();
     });
 
-    // Verify it remains on the Reset Password page
     expect(screen.getByRole('heading', { name: 'Reset password' })).toBeDefined();
   });
 });
@@ -161,6 +150,8 @@ describe('Auth Page - Reset Password Feature', () => {
 describe('Auth Page - Registration & Modern Form UX', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({ data: { session: null } } as any);
+    sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -184,7 +175,7 @@ describe('Auth Page - Registration & Modern Form UX', () => {
 
     const nameInput = screen.getByLabelText(/Full Name/i) as HTMLInputElement;
     const emailInput = screen.getByLabelText(/Email Address/i) as HTMLInputElement;
-    const passwordInput = screen.getByLabelText(/Password/i) as HTMLInputElement;
+    const passwordInput = screen.getByLabelText(/^Password/i) as HTMLInputElement;
 
     expect(nameInput.getAttribute('autocomplete')).toBe('name');
     expect(emailInput.getAttribute('autocomplete')).toBe('username');
@@ -193,19 +184,20 @@ describe('Auth Page - Registration & Modern Form UX', () => {
     expect(passwordInput.hasAttribute('pattern')).toBe(true);
   });
 
-  it('uses current-password without signup pattern in login mode', () => {
+  it('uses current-password without signup pattern in login mode and renders a single Keep me signed in checkbox', () => {
     renderAuth('/auth?mode=login');
 
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeDefined();
-    const passwordInput = screen.getByLabelText(/Password/i) as HTMLInputElement;
+    const passwordInput = screen.getByLabelText(/^Password/i) as HTMLInputElement;
     expect(passwordInput.getAttribute('autocomplete')).toBe('current-password');
     expect(passwordInput.hasAttribute('pattern')).toBe(false);
+    expect(screen.getAllByRole('checkbox', { name: /Keep me signed in/i })).toHaveLength(1);
   });
 
   it('provides an accessible native button toggle with aria-pressed for password visibility', () => {
     renderAuth('/auth?mode=signup');
 
-    const passwordInput = screen.getByLabelText(/Password/i) as HTMLInputElement;
+    const passwordInput = screen.getByLabelText(/^Password/i) as HTMLInputElement;
     const toggleBtn = screen.getByRole('button', { name: 'Show password' });
 
     expect(toggleBtn.getAttribute('type')).toBe('button');
@@ -217,34 +209,43 @@ describe('Auth Page - Registration & Modern Form UX', () => {
     expect(passwordInput.type).toBe('text');
   });
 
-  it('starts with aria-invalid="false" and reveals errors + moves focus on invalid submit', () => {
+  it('starts with aria-invalid="false" and reveals errors + moves focus on invalid submit', async () => {
     renderAuth('/auth?mode=signup');
 
     const nameInput = screen.getByLabelText(/Full Name/i) as HTMLInputElement;
     const emailInput = screen.getByLabelText(/Email Address/i) as HTMLInputElement;
-    const passwordInput = screen.getByLabelText(/Password/i) as HTMLInputElement;
+    const passwordInput = screen.getByLabelText(/^Password/i) as HTMLInputElement;
 
     expect(nameInput.getAttribute('aria-invalid')).toBe('false');
     expect(emailInput.getAttribute('aria-invalid')).toBe('false');
     expect(emailInput.getAttribute('aria-describedby')).toBe('email-hint');
     expect(passwordInput.getAttribute('aria-invalid')).toBe('false');
 
-    fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
+    const submitBtn = screen
+      .getAllByRole('button', { name: /Create Account/i })
+      .find((b) => b.getAttribute('type') === 'submit')!;
+    fireEvent.click(submitBtn);
 
     expect(nameInput.getAttribute('aria-invalid')).toBe('true');
     expect(nameInput.getAttribute('aria-describedby')).toContain('full-name-error');
     expect(emailInput.getAttribute('aria-invalid')).toBe('true');
     expect(emailInput.getAttribute('aria-describedby')).toContain('email-error');
-    expect(document.activeElement).toBe(nameInput);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(nameInput);
+    });
   });
 
   it('submits a valid registration with trimmed name and email', async () => {
-    const fakeUser = { uid: 'u-1', email: 'ada@example.com', emailVerified: false };
-    vi.mocked(firebaseAuth.createUserWithEmailAndPassword).mockResolvedValueOnce({
-      user: fakeUser,
+    const fakeUser = {
+      id: 'u-1',
+      email: 'ada@example.com',
+      email_confirmed_at: null,
+      user_metadata: { full_name: 'Ada Lovelace' },
+    };
+    vi.mocked(supabaseLib.supabase.auth.signUp).mockResolvedValueOnce({
+      data: { user: fakeUser, session: null },
+      error: null,
     } as any);
-    vi.mocked(firebaseAuth.updateProfile).mockResolvedValueOnce(undefined);
-    vi.mocked(firebaseAuth.sendEmailVerification).mockResolvedValueOnce(undefined);
 
     renderAuth('/auth?mode=signup&route=study');
 
@@ -254,33 +255,36 @@ describe('Auth Page - Registration & Modern Form UX', () => {
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: '  ada@example.com  ' },
     });
-    fireEvent.change(screen.getByLabelText(/Password/i), {
+    fireEvent.change(screen.getByLabelText(/^Password/i), {
       target: { value: 'StrongPass1!' },
     });
     fireEvent.click(screen.getByRole('checkbox', { name: /Terms of Service/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
+    const submitBtn = screen
+      .getAllByRole('button', { name: /Create Account/i })
+      .find((b) => b.getAttribute('type') === 'submit')!;
+    fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(firebaseAuth.createUserWithEmailAndPassword).toHaveBeenCalledWith(
-        expect.anything(),
-        'ada@example.com',
-        'StrongPass1!'
-      );
+      expect(supabaseLib.supabase.auth.signUp).toHaveBeenCalledWith({
+        email: 'ada@example.com',
+        password: 'StrongPass1!',
+        options: {
+          data: { full_name: 'Ada Lovelace' },
+          emailRedirectTo: 'https://move2deutschland.netlify.app/dashboard?route=study',
+        },
+      });
     });
-    expect(firebaseAuth.updateProfile).toHaveBeenCalledWith(fakeUser, {
-      displayName: 'Ada Lovelace',
-    });
-    expect(authUtils.ensureUserDocumentExists).toHaveBeenCalledWith({
-      ...fakeUser,
-      displayName: 'Ada Lovelace',
-    });
-    expect(firebaseAuth.sendEmailVerification).toHaveBeenCalledWith(fakeUser);
+    expect(sessionStorage.getItem('m2d_pending_verify_email')).toBe('ada@example.com');
   });
 
   it('defaults to local persistence and switches to session persistence when "Keep me signed in" is unchecked', async () => {
-    vi.mocked(firebaseAuth.signInWithEmailAndPassword).mockResolvedValue({
-      user: { uid: 'u-2', email: 'user@example.com', emailVerified: true },
+    vi.mocked(supabaseLib.supabase.auth.signInWithPassword).mockResolvedValue({
+      data: {
+        user: { id: 'u-2', email: 'user@example.com', email_confirmed_at: '2026-01-01T00:00:00Z' },
+        session: { access_token: 'tok' },
+      },
+      error: null,
     } as any);
 
     const { unmount } = renderAuth('/auth?mode=login');
@@ -296,15 +300,14 @@ describe('Auth Page - Registration & Modern Form UX', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
     await waitFor(() => {
-      expect(firebaseAuth.setPersistence).toHaveBeenCalledWith(
-        expect.anything(),
-        firebaseAuth.browserLocalPersistence
-      );
+      expect(supabaseLib.setSessionPersistence).toHaveBeenCalledWith(true);
     });
-    expect(firebaseAuth.signInWithEmailAndPassword).toHaveBeenCalled();
+    expect(supabaseLib.supabase.auth.signInWithPassword).toHaveBeenCalled();
+    expect(authUtils.ensureUserDocumentExists).toHaveBeenCalled();
 
     unmount();
     vi.clearAllMocks();
+    vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValue({ data: { session: null } } as any);
 
     renderAuth('/auth?mode=login');
     const uncheckedBox = screen.getByRole('checkbox', { name: /Keep me signed in/i }) as HTMLInputElement;
@@ -320,10 +323,7 @@ describe('Auth Page - Registration & Modern Form UX', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
     await waitFor(() => {
-      expect(firebaseAuth.setPersistence).toHaveBeenCalledWith(
-        expect.anything(),
-        firebaseAuth.browserSessionPersistence
-      );
+      expect(supabaseLib.setSessionPersistence).toHaveBeenCalledWith(false);
     });
   });
 
@@ -333,10 +333,13 @@ describe('Auth Page - Registration & Modern Form UX', () => {
   });
 
   it('redirects already-authenticated verified users away from /auth to their destination', async () => {
-    vi.mocked(firebaseAuth.onAuthStateChanged).mockImplementationOnce((_auth: any, cb: any) => {
-      cb({ uid: 'u-3', email: 'verified@example.com', emailVerified: true });
-      return () => {};
-    });
+    vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValueOnce({
+      data: {
+        session: {
+          user: { id: 'u-3', email: 'verified@example.com', email_confirmed_at: '2026-01-01T00:00:00Z' },
+        },
+      },
+    } as any);
 
     render(
       <ToastProvider>
@@ -355,10 +358,13 @@ describe('Auth Page - Registration & Modern Form UX', () => {
   });
 
   it('redirects already-authenticated unverified users from /auth to /verify-email', async () => {
-    vi.mocked(firebaseAuth.onAuthStateChanged).mockImplementationOnce((_auth: any, cb: any) => {
-      cb({ uid: 'u-4', email: 'unverified@example.com', emailVerified: false });
-      return () => {};
-    });
+    vi.mocked(supabaseLib.supabase.auth.getSession).mockResolvedValueOnce({
+      data: {
+        session: {
+          user: { id: 'u-4', email: 'unverified@example.com', email_confirmed_at: null },
+        },
+      },
+    } as any);
 
     render(
       <ToastProvider>

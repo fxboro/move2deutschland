@@ -1,18 +1,8 @@
 import React, { useEffect, useState } from "react";
-import {
-  collection,
-  onSnapshot,
-  doc,
-  updateDoc,
-  deleteDoc,
-  arrayUnion,
-  getDocs,
-} from "firebase/firestore";
-import { db, auth } from "../firebase";
-import { onAuthStateChanged } from "firebase/auth";
+import { supabase, toAppUser, getSignedDocumentUrl } from "../lib/supabase";
 import { useNavigate, Link } from "react-router-dom";
 import Logo from "../components/Logo";
-import { checkIsAdmin, getUserRole, AdminRole, hasPermission } from "../utils/auth";
+import { checkIsAdmin, clearRoleCache, getUserRole, AdminRole, hasPermission } from "../utils/auth";
 import { useToast } from "../components/Toast";
 import NotificationCenter from "../components/admin/NotificationCenter";
 import InquiriesTab from "../components/admin/InquiriesTab";
@@ -20,6 +10,7 @@ import TestimonialsTab from "../components/admin/TestimonialsTab";
 import StaffRbacTab from "../components/admin/StaffRbacTab";
 import ApplicationsTab from "../components/admin/ApplicationsTab";
 import {
+  mapProfileRow,
   subscribeToApplications,
   subscribeToContactSubmissions,
   subscribeToTestimonials,
@@ -116,18 +107,37 @@ export default function Admin() {
 
   const [detailDrawerUser, setDetailDrawerUser] = useState<any | null>(null);
 
+  const [currentAdminEmail, setCurrentAdminEmail] = useState("");
   const navigate = useNavigate();
 
-  const fetchUsers = async () => {
+  const hydrateUserDocs = async (userRow: any) => {
+    const mapped = mapProfileRow(userRow);
+    if (mapped.documents && Object.keys(mapped.documents).length > 0) {
+      const signedEntries = await Promise.all(
+        Object.entries(mapped.documents).map(async ([k, v]) => {
+          if (v && v.path) {
+            const url = await getSignedDocumentUrl(v.path);
+            return [k, { ...v, url: url || v.url }];
+          }
+          return [k, v];
+        }),
+      );
+      mapped.documents = Object.fromEntries(signedEntries);
+    }
+    return mapped;
+  };
+
+  const fetchUsers = async (showToast = true) => {
     setLoading(true);
     try {
-      const querySnapshot = await getDocs(collection(db, "users"));
-      const usersData = querySnapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...docSnap.data(),
-      }));
-      setUsers(usersData);
-      toast.success("Data manually synced from Firestore!");
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const hydrated = await Promise.all((data || []).map(hydrateUserDocs));
+      setUsers(hydrated);
+      if (showToast) toast.success("Data synced from Supabase!");
     } catch (error: any) {
       console.error("Error fetching users:", error);
       toast.error(`Sync error: ${error.message || "Missing permissions"}`);
@@ -171,74 +181,66 @@ export default function Admin() {
       }
     };
 
-    const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+    const initAdmin = async (rawUser: any) => {
       if (!isMounted) return;
+      const appUser = toAppUser(rawUser);
 
-      if (user) {
+      if (appUser) {
         try {
-          // Force refresh token to obtain latest custom claims
-          await user.getIdToken(true);
-          const isAdminUser = await checkIsAdmin(user);
+          const isAdminUser = await checkIsAdmin(appUser);
           if (!isMounted) return;
 
           if (isAdminUser) {
             setIsAdmin(true);
+            setCurrentAdminEmail(appUser.email || "");
             setLoading(true);
 
-            const role = await getUserRole(user);
+            const role = await getUserRole(appUser);
             if (isMounted) setUserRole(role);
 
-            // Clean up previous snapshot listeners
             unsubscribers.forEach((fn) => fn());
             unsubscribers.length = 0;
 
-            // 1. Establish real-time Firestore listener for Users
-            const unsubUsers = onSnapshot(
-              collection(db, "users"),
-              (snapshot) => {
-                if (!isMounted) return;
-                const usersData = snapshot.docs.map((docSnap) => ({
-                  id: docSnap.id,
-                  ...docSnap.data(),
-                }));
-                setUsers(usersData);
-                setLoading(false);
-              },
-              (error) => {
-                if (!isMounted) return;
-                console.error("Real-time users listener error:", error);
-                toast.error(`Live sync error: ${error.message || "Missing permissions"}`);
-                setLoading(false);
-              }
-            );
-            unsubscribers.push(unsubUsers);
+            // 1. Initial load + Realtime sync for Profiles
+            await fetchUsers(false);
+            const profilesChannel = supabase
+              .channel("admin-main-profiles")
+              .on(
+                "postgres_changes",
+                { event: "*", schema: "public", table: "profiles" },
+                () => {
+                  fetchUsers(false);
+                },
+              )
+              .subscribe();
+            unsubscribers.push(() => supabase.removeChannel(profilesChannel));
 
             // 2. Real-time Applications Sync
             unsubscribers.push(
               subscribeToApplications((apps) => {
                 if (isMounted) setApplications(apps);
-              })
+              }),
             );
 
             // 3. Real-time Contact Submissions Sync
             unsubscribers.push(
               subscribeToContactSubmissions((inqs) => {
                 if (isMounted) setInquiries(inqs);
-              })
+              }),
             );
 
             // 4. Real-time Testimonials Sync
             unsubscribers.push(
               subscribeToTestimonials((tests) => {
                 if (isMounted) setTestimonials(tests);
-              })
+              }),
             );
 
             // 5. Real-time Audit Logs Sync
             unsubscribers.push(
               subscribeToAuditLogs((logs) => {
                 if (isMounted) setAuditLogs(logs);
-              })
+              }),
             );
 
             // 6. Real-time Document Mutation & Notification Feed
@@ -248,7 +250,7 @@ export default function Admin() {
                 setNotifications((prev) => [notif, ...prev]);
                 playNotificationChime();
                 toast.info(`${notif.title}: ${notif.message}`);
-              })
+              }),
             );
 
             return;
@@ -259,28 +261,48 @@ export default function Admin() {
       }
 
       if (isMounted) {
-        navigate("/dashboard"); // Redirect non-admins
+        navigate("/dashboard");
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      initAdmin(data.session?.user ?? null);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        unsubscribers.forEach((fn) => fn());
+        unsubscribers.length = 0;
+        if (isMounted) navigate("/auth");
+      } else if (event === "SIGNED_IN") {
+        initAdmin(session?.user ?? null);
       }
     });
 
     return () => {
       isMounted = false;
-      unsubscribeAuth();
+      authListener.subscription.unsubscribe();
       unsubscribers.forEach((fn) => fn());
     };
   }, [navigate]);
 
-  // Helper to add activity log entry
+  // Helper to append activity log entry on profiles.activity_log
   const logActivity = async (userId: string, actionDescription: string) => {
     try {
-      const userRef = doc(db, "users", userId);
-      await updateDoc(userRef, {
-        activityLog: arrayUnion({
+      const target = users.find((u) => u.id === userId);
+      const existingLog = Array.isArray(target?.activityLog) ? target.activityLog : [];
+      const nextLog = [
+        ...existingLog,
+        {
           action: actionDescription,
           timestamp: new Date().toISOString(),
-          by: "Admin",
-        }),
-      });
+          by: currentAdminEmail || "Admin",
+        },
+      ];
+      await supabase
+        .from("profiles")
+        .update({ activity_log: nextLog })
+        .eq("id", userId);
     } catch (e) {
       console.error("Failed to record activity log:", e);
     }
@@ -293,8 +315,11 @@ export default function Admin() {
     phone: string,
   ) => {
     try {
-      const userRef = doc(db, "users", userId);
-      await updateDoc(userRef, { status: newStatus });
+      const { error } = await supabase
+        .from("profiles")
+        .update({ status: newStatus })
+        .eq("id", userId);
+      if (error) throw error;
       await logActivity(userId, `Application status updated to ${newStatus.toUpperCase()}`);
 
       if (phone) {
@@ -304,20 +329,45 @@ export default function Admin() {
         const message = `Hello! Your Move2Deutschland application status has been updated to: ${newStatus.toUpperCase()}. Log in to your dashboard for more details.`;
 
         try {
-          await fetch("/api/notify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ to: formattedPhone, message }),
+          await supabase.functions.invoke("send-notification", {
+            body: {
+              type: "status_updated",
+              toPhone: formattedPhone,
+              status: newStatus,
+              message,
+            },
           });
         } catch (e) {
-          console.warn("SMS notification failed:", e);
+          console.warn("Notification dispatch skipped:", e);
         }
       }
       toast.success(`Status updated to ${newStatus}!`);
+      fetchUsers(false);
     } catch (error) {
       console.error("Error updating status:", error);
       toast.error("Failed to update status.");
     }
+  };
+
+  // Helper to update a single document entry safely inside profiles.documents JSONB
+  const patchUserDocument = async (
+    userId: string,
+    docType: string,
+    patch: Record<string, unknown>,
+  ) => {
+    const { data: row, error: readErr } = await supabase
+      .from("profiles")
+      .select("documents")
+      .eq("id", userId)
+      .single();
+    if (readErr) throw readErr;
+    const docs = { ...(row?.documents || {}) };
+    docs[docType] = { ...(docs[docType] || {}), ...patch };
+    const { error: writeErr } = await supabase
+      .from("profiles")
+      .update({ documents: docs })
+      .eq("id", userId);
+    if (writeErr) throw writeErr;
   };
 
   // Document Verification - Approve
@@ -327,11 +377,7 @@ export default function Admin() {
     phone: string,
   ) => {
     try {
-      const userRef = doc(db, "users", userId);
-      await updateDoc(userRef, {
-        [`documents.${docType}.status`]: "verified",
-        [`documents.${docType}.feedback`]: "",
-      });
+      await patchUserDocument(userId, docType, { status: "verified", feedback: "" });
       await logActivity(userId, `Approved document: ${docType.toUpperCase()}`);
 
       if (phone) {
@@ -341,16 +387,20 @@ export default function Admin() {
         const message = `Great news from Move2Deutschland! Your ${docType.toUpperCase()} has been approved. You're one step closer to Germany!`;
 
         try {
-          await fetch("/api/notify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ to: formattedPhone, message }),
+          await supabase.functions.invoke("send-notification", {
+            body: {
+              type: "document_approved",
+              toPhone: formattedPhone,
+              docType,
+              message,
+            },
           });
         } catch (e) {
-          console.warn("Notification failed:", e);
+          console.warn("Notification skipped:", e);
         }
       }
       toast.success(`${docType.toUpperCase()} approved!`);
+      fetchUsers(false);
     } catch (error) {
       console.error("Error approving document:", error);
       toast.error("Failed to approve document.");
@@ -362,15 +412,15 @@ export default function Admin() {
     const { userId, docType, feedback } = docRejectModal;
     if (!userId || !docType) return;
     try {
-      const userRef = doc(db, "users", userId);
-      await updateDoc(userRef, {
-        [`documents.${docType}.status`]: "action_required",
-        [`documents.${docType}.feedback`]: feedback || "Document needs to be re-uploaded.",
+      await patchUserDocument(userId, docType, {
+        status: "action_required",
+        feedback: feedback || "Document needs to be re-uploaded.",
       });
       await logActivity(userId, `Requested re-upload for ${docType.toUpperCase()}: ${feedback}`);
 
       setDocRejectModal({ isOpen: false, userId: "", docType: "", feedback: "" });
       toast.warning(`${docType.toUpperCase()} marked for re-upload.`);
+      fetchUsers(false);
     } catch (error) {
       console.error("Error rejecting document:", error);
       toast.error("Failed to update document status.");
@@ -380,13 +430,17 @@ export default function Admin() {
   // Archive / Unarchive User
   const handleToggleArchive = async (userId: string, currentArchived: boolean) => {
     try {
-      const userRef = doc(db, "users", userId);
-      await updateDoc(userRef, { archived: !currentArchived });
+      const { error } = await supabase
+        .from("profiles")
+        .update({ archived: !currentArchived })
+        .eq("id", userId);
+      if (error) throw error;
       await logActivity(
         userId,
-        currentArchived ? "Candidate unarchived" : "Candidate archived"
+        currentArchived ? "Candidate unarchived" : "Candidate archived",
       );
       toast.success(currentArchived ? "Candidate unarchived." : "Candidate moved to archives.");
+      fetchUsers(false);
     } catch (error) {
       console.error("Error archiving user:", error);
       toast.error("Failed to toggle archive status.");
@@ -398,10 +452,12 @@ export default function Admin() {
     const { userId, userName } = deleteConfirmModal;
     if (!userId) return;
     try {
-      await deleteDoc(doc(db, "users", userId));
+      const { error } = await supabase.from("profiles").delete().eq("id", userId);
+      if (error) throw error;
       toast.success(`User data for ${userName} has been permanently deleted.`);
       setDeleteConfirmModal({ isOpen: false, userId: "", userName: "" });
       if (detailDrawerUser?.id === userId) setDetailDrawerUser(null);
+      fetchUsers(false);
     } catch (error) {
       console.error("Error deleting user:", error);
       toast.error("Failed to delete candidate data.");
@@ -414,21 +470,30 @@ export default function Admin() {
     if (!editUserModal.user) return;
     const u = editUserModal.user;
     try {
-      const userRef = doc(db, "users", u.id);
-      await updateDoc(userRef, {
-        displayName: u.displayName,
-        email: u.email,
-        status: u.status,
-        "profile.name": u.displayName,
-        "profile.whatsapp": u.whatsapp,
-        "profile.fieldOfInterest": u.fieldOfInterest,
-        "profile.cgpa": u.cgpa,
-        "profile.institution": u.institution,
-        "profile.isHighPriority": u.isHighPriority,
-      });
+      const existingUser = users.find((x) => x.id === u.id);
+      const nextProfile = {
+        ...(existingUser?.profile || {}),
+        name: u.displayName,
+        whatsapp: u.whatsapp,
+        fieldOfInterest: u.fieldOfInterest,
+        cgpa: u.cgpa,
+        institution: u.institution,
+        isHighPriority: u.isHighPriority,
+      };
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          display_name: u.displayName,
+          email: u.email,
+          status: u.status,
+          profile: nextProfile,
+        })
+        .eq("id", u.id);
+      if (error) throw error;
       await logActivity(u.id, "Admin updated profile details");
       toast.success("Candidate details updated successfully!");
       setEditUserModal({ isOpen: false, user: null });
+      fetchUsers(false);
     } catch (error) {
       console.error("Error saving user edits:", error);
       toast.error("Failed to save changes.");
@@ -437,21 +502,25 @@ export default function Admin() {
 
   // Direct Message Notification
   const handleSendNotification = async () => {
-    const { userId, phone, message } = notifyModal;
+    const { userId, phone, email, userName, message } = notifyModal;
     if (!userId || !message.trim()) return;
     try {
-      if (phone) {
-        const formattedPhone = phone.startsWith("+")
+      const formattedPhone = phone
+        ? phone.startsWith("+")
           ? phone
-          : `+234${phone.replace(/^0/, "")}`;
-        await fetch("/api/notify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ to: formattedPhone, message }),
-        });
-      }
+          : `+234${phone.replace(/^0/, "")}`
+        : undefined;
+      await supabase.functions.invoke("send-notification", {
+        body: {
+          type: "custom_message",
+          toEmail: email || undefined,
+          toPhone: formattedPhone,
+          candidateName: userName || "Candidate",
+          message,
+        },
+      });
       await logActivity(userId, `Admin sent custom message: "${message}"`);
-      toast.success("Notification sent to candidate!");
+      toast.success("Notification dispatched!");
       setNotifyModal({ isOpen: false, userId: "", userName: "", phone: "", email: "", message: "" });
     } catch (e) {
       console.error("Notification trigger error:", e);
@@ -511,13 +580,17 @@ export default function Admin() {
     setLoading(true);
     try {
       const updates = selectedUsers.map(async (userId) => {
-        const userRef = doc(db, "users", userId);
-        await updateDoc(userRef, { status: newStatus });
+        const { error } = await supabase
+          .from("profiles")
+          .update({ status: newStatus })
+          .eq("id", userId);
+        if (error) throw error;
         await logActivity(userId, `Bulk update: status set to ${newStatus.toUpperCase()}`);
       });
       await Promise.all(updates);
       toast.success(`Bulk updated ${selectedUsers.length} users to ${newStatus}`);
       setSelectedUsers([]);
+      fetchUsers(false);
     } catch (error) {
       console.error("Error in bulk status update", error);
       toast.error("Bulk status update failed.");
@@ -531,13 +604,17 @@ export default function Admin() {
     setLoading(true);
     try {
       const updates = selectedUsers.map(async (userId) => {
-        const userRef = doc(db, "users", userId);
-        await updateDoc(userRef, { archived: true });
+        const { error } = await supabase
+          .from("profiles")
+          .update({ archived: true })
+          .eq("id", userId);
+        if (error) throw error;
         await logActivity(userId, "Bulk archived by admin");
       });
       await Promise.all(updates);
       toast.success(`Archived ${selectedUsers.length} candidate accounts.`);
       setSelectedUsers([]);
+      fetchUsers(false);
     } catch (error) {
       console.error("Error in bulk archive", error);
       toast.error("Bulk archive failed.");
@@ -554,20 +631,25 @@ export default function Admin() {
         const user = users.find((u) => u.id === userId);
         if (!user || !user.documents) return null;
 
-        const docUpdates: any = {};
+        const nextDocs = { ...user.documents };
+        let changed = false;
         ["waec", "transcript", "passport"].forEach((docType) => {
-          if (
-            user.documents[docType] &&
-            user.documents[docType].status === "pending"
-          ) {
-            docUpdates[`documents.${docType}.status`] = "verified";
-            docUpdates[`documents.${docType}.feedback`] = "";
+          if (nextDocs[docType] && nextDocs[docType].status === "pending") {
+            nextDocs[docType] = {
+              ...nextDocs[docType],
+              status: "verified",
+              feedback: "",
+            };
+            changed = true;
           }
         });
 
-        if (Object.keys(docUpdates).length > 0) {
-          const userRef = doc(db, "users", userId);
-          await updateDoc(userRef, docUpdates);
+        if (changed) {
+          const { error } = await supabase
+            .from("profiles")
+            .update({ documents: nextDocs })
+            .eq("id", userId);
+          if (error) throw error;
           await logActivity(userId, "Bulk document verification approved");
         }
       });
@@ -575,6 +657,7 @@ export default function Admin() {
       await Promise.all(updates);
       toast.success(`Bulk approved pending documents for ${selectedUsers.length} candidates.`);
       setSelectedUsers([]);
+      fetchUsers(false);
     } catch (error) {
       console.error("Error in bulk approve", error);
       toast.error("Bulk document approval failed.");
@@ -602,11 +685,15 @@ export default function Admin() {
   const handleSaveNote = async () => {
     if (!notesModal.userId) return;
     try {
-      const userRef = doc(db, "users", notesModal.userId);
-      await updateDoc(userRef, { adminNotes: notesModal.text });
+      const { error } = await supabase
+        .from("profiles")
+        .update({ admin_notes: notesModal.text })
+        .eq("id", notesModal.userId);
+      if (error) throw error;
       await logActivity(notesModal.userId, "Updated admin private notes");
       setNotesModal({ isOpen: false, userId: "", text: "", userName: "" });
       toast.success("Note saved successfully!");
+      fetchUsers(false);
     } catch (error) {
       console.error("Error saving note:", error);
       toast.error("Failed to save note.");
@@ -645,7 +732,8 @@ export default function Admin() {
   };
 
   const handleSignOut = async () => {
-    await auth.signOut();
+    await supabase.auth.signOut();
+    clearRoleCache();
     navigate("/auth");
   };
 
@@ -742,7 +830,7 @@ export default function Admin() {
               </span>
             </button>
 
-            {(userRole === "super_admin" || auth.currentUser?.email === "chimadayo43@gmail.com") && (
+            {userRole === "super_admin" && (
               <button
                 onClick={() => setActiveTab("staff")}
                 className={`flex items-center gap-3 w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${
@@ -1320,7 +1408,7 @@ export default function Admin() {
             <StaffRbacTab
               users={users}
               auditLogs={auditLogs}
-              currentSuperAdminEmail={auth.currentUser?.email || ""}
+              currentSuperAdminEmail={currentAdminEmail}
             />
           )}
 

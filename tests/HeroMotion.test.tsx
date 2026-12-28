@@ -4,14 +4,22 @@ import React from "react";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-vi.mock("firebase/auth", () => ({
-  onAuthStateChanged: (_a: unknown, cb: (u: null) => void) => {
-    cb(null);
-    return () => {};
+vi.mock("../src/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      onAuthStateChange: vi.fn(() => ({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      })),
+      signOut: vi.fn().mockResolvedValue({ error: null }),
+    },
   },
-  signOut: vi.fn(),
+  toAppUser: (u: any) => u || null,
 }));
-vi.mock("../src/firebase", () => ({ auth: {}, db: {} }));
+vi.mock("../src/utils/auth", () => ({
+  checkIsAdmin: vi.fn().mockResolvedValue(false),
+  clearRoleCache: vi.fn(),
+}));
 
 import Landing from "../src/pages/Landing";
 

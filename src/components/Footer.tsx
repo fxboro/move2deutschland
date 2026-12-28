@@ -6,15 +6,12 @@ import {
   Linkedin,
   Instagram,
   Mail,
-  Phone,
   MapPin,
   ArrowRight,
   Send,
-  MessageSquare,
 } from "lucide-react";
 import Logo from "./Logo";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "../firebase";
+import { supabase } from "../lib/supabase";
 import { CONTACT } from "../content/facts";
 
 export default function Footer() {
@@ -34,11 +31,13 @@ export default function Footer() {
     setStatus("loading");
     try {
       // Success is shown only after the database confirms the write.
-      await addDoc(collection(db, "newsletterSubscribers"), {
+      const { error } = await supabase.from("newsletter_subscribers").insert({
         email: value,
         source: "footer",
-        createdAt: serverTimestamp(),
       });
+      if (error && error.code !== "23505") {
+        throw error;
+      }
       setEmail("");
       setStatus("success");
     } catch (err) {
@@ -207,10 +206,6 @@ export default function Footer() {
             <div className="flex items-center gap-3 text-sm text-slate-300">
               <Mail size={16} className="text-gold" />
               <a href={`mailto:${CONTACT.email}`} className="hover:text-gold">{CONTACT.email}</a>
-            </div>
-            <div className="flex items-center gap-3 text-sm text-slate-300">
-              <Phone size={16} className="text-gold" />
-              <span>{CONTACT.whatsapp.display}</span>
             </div>
           </div>
         </div>

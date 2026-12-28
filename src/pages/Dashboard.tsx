@@ -24,29 +24,19 @@ import {
   ShieldCheck,
   Compass,
 } from "lucide-react";
-import { auth, db, storage } from "../firebase";
-import { checkIsAdmin, checkIsAdminSync } from "../utils/auth";
 import {
-  onAuthStateChanged,
-  signOut,
-  User as FirebaseUser,
-  updateProfile,
-} from "firebase/auth";
-import {
-  doc,
-  getDoc,
-  setDoc,
-  collection,
-  addDoc,
-  updateDoc,
-  onSnapshot,
-} from "firebase/firestore";
-import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
+  supabase,
+  toAppUser,
+  CANDIDATE_DOCS_BUCKET,
+  getSignedDocumentUrl,
+  type AppUser,
+} from "../lib/supabase";
+import { checkIsAdmin, checkIsAdminSync, clearRoleCache } from "../utils/auth";
 import { useToast } from "../components/Toast";
 import { FINANCIAL_FACTS, formatEuro } from "../content/facts";
 
 export default function Dashboard() {
-  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const navigate = useNavigate();
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<"application" | "resources">(
@@ -124,24 +114,37 @@ export default function Dashboard() {
     }
   };
 
-  const loadUserData = async (
-    currentUser: FirebaseUser,
-    isRetry = false,
-  ): Promise<void> => {
-    const userDocRef = doc(db, "users", currentUser.uid);
+  const resolveSignedDocs = async (docs: Record<string, any>) => {
+    const entries = await Promise.all(
+      Object.entries(docs || {}).map(async ([key, docMeta]) => {
+        if (docMeta && docMeta.path) {
+          const freshUrl = await getSignedDocumentUrl(docMeta.path);
+          return [key, { ...docMeta, url: freshUrl || docMeta.url }];
+        }
+        return [key, docMeta];
+      }),
+    );
+    return Object.fromEntries(entries);
+  };
 
+  const loadUserData = async (currentUser: AppUser): Promise<void> => {
     try {
-      const userDoc = await getDoc(userDocRef);
+      const { data: userRow, error: fetchError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .maybeSingle();
 
-      let profileData = {};
-      let docData = {};
+      if (fetchError) throw fetchError;
 
-      if (userDoc.exists()) {
-        const data = userDoc.data();
-        profileData = data.profile || {};
-        docData = data.documents || {};
-        setAppStatus(data.status || "pending");
-        setOpportunityCardData(data.opportunityCard || null);
+      let profileData: Record<string, any> = {};
+      let docData: Record<string, any> = {};
+
+      if (userRow) {
+        profileData = userRow.profile || {};
+        docData = userRow.documents || {};
+        setAppStatus(userRow.status || "pending");
+        setOpportunityCardData(userRow.opportunity_card || null);
       }
 
       // Sync Chancenkarte point calculator if exists (for users coming from Opportunity Card quiz)
@@ -155,13 +158,10 @@ export default function Dashboard() {
             ...parsedChancenkarte,
             calculatedAt: new Date().toISOString(),
           };
-          await setDoc(
-            userDocRef,
-            {
-              opportunityCard: opCardData,
-            },
-            { merge: true },
-          );
+          await supabase
+            .from("profiles")
+            .update({ opportunity_card: opCardData })
+            .eq("id", currentUser.id);
           setOpportunityCardData(opCardData);
           localStorage.removeItem("move2deutschland_chancenkarte_form");
         } catch (e) {
@@ -174,129 +174,97 @@ export default function Dashboard() {
       if (storedLeadData) {
         try {
           const parsedData = JSON.parse(storedLeadData);
-          // Only merge if Firestore doesn't already have these fields or if they are empty
           profileData = {
             ...profileData,
-            whatsapp: (profileData as any).whatsapp || parsedData.whatsapp,
+            whatsapp: profileData.whatsapp || parsedData.whatsapp,
             fieldOfInterest:
-              (profileData as any).fieldOfInterest ||
-              parsedData.fieldOfInterest,
-            cgpa: (profileData as any).cgpa || parsedData.cgpa,
+              profileData.fieldOfInterest || parsedData.fieldOfInterest,
+            cgpa: profileData.cgpa || parsedData.cgpa,
             financialReadiness:
-              (profileData as any).financialReadiness ||
-              parsedData.financialReadiness,
+              profileData.financialReadiness || parsedData.financialReadiness,
             highSchoolExam:
-              (profileData as any).highSchoolExam || parsedData.highSchoolExam,
-            subjects: (profileData as any).subjects || parsedData.subjects,
+              profileData.highSchoolExam || parsedData.highSchoolExam,
+            subjects: profileData.subjects || parsedData.subjects,
           };
 
-          // Recalculate priority
           let hasHighGrades = false;
           if (parsedData.academicStatus === "High School") {
-            const highGradesCount = (
-              (profileData as any).subjects || []
-            ).filter((sub: any) =>
-              ["A1", "B2", "B3"].includes(sub.grade),
+            const highGradesCount = (profileData.subjects || []).filter(
+              (sub: any) => ["A1", "B2", "B3"].includes(sub.grade),
             ).length;
             if (highGradesCount >= 5) hasHighGrades = true;
           } else {
-            const cgpaVal = parseFloat((profileData as any).cgpa);
+            const cgpaVal = parseFloat(profileData.cgpa);
             if (!isNaN(cgpaVal) && cgpaVal >= 3.5) hasHighGrades = true;
           }
-          (profileData as any).isHighPriority =
-            ["High", "Sponsor"].includes(
-              (profileData as any).financialReadiness,
-            ) && hasHighGrades;
+          profileData.isHighPriority =
+            ["High", "Sponsor"].includes(profileData.financialReadiness) &&
+            hasHighGrades;
 
-          // Clear local storage after sync
           localStorage.removeItem("move2deutschland_lead_form");
 
-          // Save the merged data back to Firestore
-          await setDoc(
-            userDocRef,
-            {
-              email: currentUser.email,
-              profile: profileData,
-            },
-            { merge: true },
-          );
+          await supabase
+            .from("profiles")
+            .upsert(
+              {
+                id: currentUser.id,
+                email: currentUser.email || "",
+                display_name: currentUser.displayName || "Candidate",
+                profile: profileData,
+              },
+              { onConflict: "id" },
+            );
         } catch (e) {
           console.error("Error parsing lead data:", e);
         }
-      } else if (!userDoc.exists()) {
-        // If no doc and no lead data, create initial doc
-        await setDoc(
-          userDocRef,
-          {
-            email: currentUser.email,
-            profile: {
-              name: currentUser.displayName || "",
-              status: "pending",
-            },
+      } else if (!userRow) {
+        await supabase.from("profiles").insert({
+          id: currentUser.id,
+          email: currentUser.email || "",
+          display_name: currentUser.displayName || "Candidate",
+          status: "pending",
+          profile: {
+            name: currentUser.displayName || "",
+            email: currentUser.email || "",
           },
-          { merge: true },
-        );
+          documents: {},
+        });
       }
 
-      // Pre-fill the 'Edit Profile' modal's form fields with the latest data
       setEditProfileData({
-        displayName: (profileData as any).name || currentUser.displayName || "",
-        cgpa: (profileData as any).cgpa || "",
-        institution: (profileData as any).institution || "",
-        fieldOfInterest: (profileData as any).fieldOfInterest || "",
-        financialReadiness: (profileData as any).financialReadiness || "",
-        highSchoolExam: (profileData as any).highSchoolExam || "",
-        subjects: (profileData as any).subjects || [],
+        displayName: profileData.name || currentUser.displayName || "",
+        cgpa: profileData.cgpa || "",
+        institution: profileData.institution || "",
+        fieldOfInterest: profileData.fieldOfInterest || "",
+        financialReadiness: profileData.financialReadiness || "",
+        highSchoolExam: profileData.highSchoolExam || "",
+        subjects: profileData.subjects || [],
       });
 
-      // Update other UI states
-      if ((profileData as any).cgpa) {
-        setCgpa((profileData as any).cgpa.toString());
-        calculateGrade((profileData as any).cgpa.toString());
+      if (profileData.cgpa) {
+        setCgpa(profileData.cgpa.toString());
+        calculateGrade(profileData.cgpa.toString());
       }
 
-      if (docData) {
-        setUserDocs(docData as any);
+      if (docData && Object.keys(docData).length > 0) {
+        const signedDocs = await resolveSignedDocs(docData);
+        setUserDocs(signedDocs);
         setDocStatuses((prev) => ({
           ...prev,
-          waec: (docData as any).waec?.status || "missing",
-          transcript: (docData as any).transcript?.status || "missing",
-          passport: (docData as any).passport?.status || "missing",
+          waec: signedDocs.waec?.status || "missing",
+          transcript: signedDocs.transcript?.status || "missing",
+          passport: signedDocs.passport?.status || "missing",
         }));
       }
 
-      // Data loaded successfully
       setLoadError(null);
     } catch (error: any) {
-      const isPermissionError =
-        error?.code === "permission-denied" ||
-        error?.message?.includes("Missing or insufficient permissions");
-
-      if (isPermissionError && !isRetry) {
-        // Token may be stale — force refresh and retry once
-        console.warn(
-          "Firestore permission denied. Forcing token refresh and retrying...",
-        );
-        try {
-          await currentUser.reload();
-          await currentUser.getIdToken(true);
-          return loadUserData(currentUser, true);
-        } catch (refreshError) {
-          console.error("Token refresh failed:", refreshError);
-          setLoadError(
-            "Unable to load your data. Your email verification may still be processing. Please sign out and sign back in.",
-          );
-        }
-      } else if (isPermissionError) {
-        setLoadError(
-          "Unable to load your data. Your email verification may still be processing. Please sign out and sign back in.",
-        );
-      } else {
-        console.error("Error loading user data:", error);
-        setLoadError(
-          "Something went wrong while loading your data. Please try again.",
-        );
-      }
+      console.error("Error loading user data:", error);
+      setLoadError(
+        error?.message?.includes("permission")
+          ? "Unable to load your data. Please sign out and sign back in."
+          : "Something went wrong while loading your data. Please try again.",
+      );
     }
   };
 
@@ -310,55 +278,94 @@ export default function Dashboard() {
       );
     }
 
-    let unsubscribeSnapshot: (() => void) | null = null;
+    let mounted = true;
+    let profileChannel: ReturnType<typeof supabase.channel> | null = null;
 
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser) {
-        if (!currentUser.emailVerified) {
-          navigate("/verify-email");
-          return;
+    const initForUser = async (rawUser: any) => {
+      if (!mounted) return;
+      const appUser = toAppUser(rawUser);
+      if (!appUser) {
+        if (profileChannel) {
+          supabase.removeChannel(profileChannel);
+          profileChannel = null;
         }
+        navigate("/auth");
+        return;
+      }
 
-        const isAdmin = await checkIsAdmin(currentUser);
-        if (isAdmin) {
-          navigate("/admin");
-          return;
-        }
+      if (!appUser.emailVerified) {
+        navigate("/verify-email");
+        return;
+      }
 
-        setUser(currentUser);
-        setIsLoading(true);
-        setLoadError(null);
+      const isAdmin = await checkIsAdmin(appUser);
+      if (!mounted) return;
+      if (isAdmin) {
+        navigate("/admin");
+        return;
+      }
 
-        // Load user data from Firestore with retry logic
-        await loadUserData(currentUser);
-        setIsLoading(false);
+      setUser(appUser);
+      setIsLoading(true);
+      setLoadError(null);
 
-        // Establish real-time Firestore listener for live admin approval & feedback updates
-        if (unsubscribeSnapshot) unsubscribeSnapshot();
-        unsubscribeSnapshot = onSnapshot(doc(db, "users", currentUser.uid), (docSnap) => {
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            if (data.status) setAppStatus(data.status);
-            if (data.documents) {
-              setUserDocs(data.documents);
+      await loadUserData(appUser);
+      if (!mounted) return;
+      setIsLoading(false);
+
+      if (profileChannel) {
+        supabase.removeChannel(profileChannel);
+      }
+      profileChannel = supabase
+        .channel(`profile-${appUser.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "profiles",
+            filter: `id=eq.${appUser.id}`,
+          },
+          async (payload) => {
+            const nextRow = payload.new as any;
+            if (!nextRow) return;
+            if (nextRow.status) setAppStatus(nextRow.status);
+            if (nextRow.documents) {
+              const signedDocs = await resolveSignedDocs(nextRow.documents);
+              setUserDocs(signedDocs);
               setDocStatuses((prev) => ({
                 ...prev,
-                waec: data.documents.waec?.status || "missing",
-                transcript: data.documents.transcript?.status || "missing",
-                passport: data.documents.passport?.status || "missing",
+                waec: signedDocs.waec?.status || "missing",
+                transcript: signedDocs.transcript?.status || "missing",
+                passport: signedDocs.passport?.status || "missing",
               }));
             }
-          }
-        });
-      } else {
-        if (unsubscribeSnapshot) unsubscribeSnapshot();
+          },
+        )
+        .subscribe();
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      initForUser(data.session?.user ?? null);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        if (profileChannel) {
+          supabase.removeChannel(profileChannel);
+          profileChannel = null;
+        }
+        clearRoleCache();
         navigate("/auth");
+      } else if (event === "SIGNED_IN") {
+        initForUser(session?.user ?? null);
       }
     });
 
     return () => {
-      unsubscribe();
-      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      mounted = false;
+      authListener.subscription.unsubscribe();
+      if (profileChannel) supabase.removeChannel(profileChannel);
     };
   }, [navigate]);
 
@@ -370,7 +377,8 @@ export default function Dashboard() {
 
   const handleSignOut = async () => {
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
+      clearRoleCache();
       navigate("/");
     } catch (error) {
       console.error("Error signing out: ", error);
@@ -382,44 +390,45 @@ export default function Dashboard() {
     if (!user) return;
     setIsSavingProfile(true);
     try {
-      // Update Firebase Auth profile if name changed
       if (editProfileData.displayName !== user.displayName) {
-        await updateProfile(user, { displayName: editProfileData.displayName });
-        // Force a small refresh of the user object in state to trigger re-render
+        const { error: authErr } = await supabase.auth.updateUser({
+          data: { full_name: editProfileData.displayName },
+        });
+        if (authErr) throw authErr;
         setUser({
           ...user,
           displayName: editProfileData.displayName,
-        } as FirebaseUser);
+        });
       }
 
-      // Update Firestore document
-      const userDocRef = doc(db, "users", user.uid);
-      await setDoc(
-        userDocRef,
-        {
-          profile: {
-            name: editProfileData.displayName,
-            cgpa: editProfileData.cgpa,
-            institution: editProfileData.institution,
-            fieldOfInterest: editProfileData.fieldOfInterest,
-            financialReadiness: editProfileData.financialReadiness,
-            highSchoolExam: editProfileData.highSchoolExam,
-            subjects: editProfileData.subjects,
-            isHighPriority:
-              ["High", "Sponsor"].includes(
-                editProfileData.financialReadiness,
-              ) &&
-              (editProfileData.highSchoolExam
-                ? editProfileData.subjects.filter((s) =>
-                    ["A1", "B2", "B3"].includes(s.grade),
-                  ).length >= 5
-                : parseFloat(editProfileData.cgpa) >= 3.5),
-          },
-        },
-        { merge: true },
-      );
+      const nextProfile = {
+        name: editProfileData.displayName,
+        email: user.email || "",
+        cgpa: editProfileData.cgpa,
+        institution: editProfileData.institution,
+        fieldOfInterest: editProfileData.fieldOfInterest,
+        financialReadiness: editProfileData.financialReadiness,
+        highSchoolExam: editProfileData.highSchoolExam,
+        subjects: editProfileData.subjects,
+        isHighPriority:
+          ["High", "Sponsor"].includes(editProfileData.financialReadiness) &&
+          (editProfileData.highSchoolExam
+            ? editProfileData.subjects.filter((s) =>
+                ["A1", "B2", "B3"].includes(s.grade),
+              ).length >= 5
+            : parseFloat(editProfileData.cgpa) >= 3.5),
+      };
 
-      // Update local CGPA state if it changed
+      const { error: dbErr } = await supabase
+        .from("profiles")
+        .update({
+          display_name: editProfileData.displayName,
+          profile: nextProfile,
+        })
+        .eq("id", user.id);
+
+      if (dbErr) throw dbErr;
+
       if (editProfileData.cgpa) {
         setCgpa(editProfileData.cgpa);
         calculateGrade(editProfileData.cgpa);
@@ -450,7 +459,7 @@ export default function Dashboard() {
     return "";
   };
 
-  const uploadFile = async (file: File, docId: string, isRetry = false) => {
+  const uploadFile = async (file: File, docId: string) => {
     if (!user) return;
 
     const mimeType = getFileType(file);
@@ -459,10 +468,10 @@ export default function Dashboard() {
       mimeType === "application/x-pdf" ||
       file.name.toLowerCase().endsWith(".pdf");
     const isValidImage =
-      mimeType.startsWith("image/") || /\.(jpg|jpeg|png)$/i.test(file.name);
+      mimeType.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/i.test(file.name);
 
     if (!isValidPDF && !isValidImage) {
-      toast.warning("Please upload a valid PDF, JPG, or PNG file.");
+      toast.warning("Please upload a valid PDF, JPG, PNG, or WEBP file.");
       return;
     }
 
@@ -474,101 +483,73 @@ export default function Dashboard() {
     }
 
     setUploadingDoc(docId);
+    setUploadProgress((prev) => ({ ...prev, [docId]: 25 }));
     const finalContentType = isValidPDF
       ? "application/pdf"
       : mimeType || "image/jpeg";
-    const storageRef = ref(
-      storage,
-      `users/${user.uid}/documents/${docId}_${file.name}`,
-    );
-    const metadata = { contentType: finalContentType };
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const filePath = `${user.id}/${docId}_${Date.now()}_${safeName}`;
 
-    const uploadTask = uploadBytesResumable(storageRef, file, metadata);
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(CANDIDATE_DOCS_BUCKET)
+        .upload(filePath, file, {
+          contentType: finalContentType,
+          upsert: true,
+        });
 
-    uploadTask.on(
-      "state_changed",
-      (snapshot) => {
-        const progress =
-          (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadProgress((prev) => ({ ...prev, [docId]: progress }));
-      },
-      async (error: any) => {
-        console.error("Upload error:", error);
-        const isPermissionError =
-          error?.code === "storage/unauthorized" ||
-          error?.message?.includes("user does not have permission");
+      if (uploadError) throw uploadError;
 
-        if (isPermissionError && !isRetry) {
-          console.warn(
-            "Storage permission error. Forcing token refresh and retrying upload...",
-          );
-          try {
-            await user.reload();
-            await user.getIdToken(true);
-            return uploadFile(file, docId, true);
-          } catch (refreshErr) {
-            console.error(
-              "Token refresh failed during file upload:",
-              refreshErr,
-            );
-          }
-        }
+      setUploadProgress((prev) => ({ ...prev, [docId]: 75 }));
+      const signedUrl = await getSignedDocumentUrl(filePath);
+      const uploadedAt = new Date().toISOString();
 
-        setUploadingDoc(null);
-        setUploadProgress((prev) => ({ ...prev, [docId]: 0 }));
-        if (isPermissionError) {
-          toast.error(
-            "Permission denied. Please check email verification or try signing in again.",
-          );
-        } else {
-          toast.error("Upload failed. Please try again.");
-        }
+      const updatedDocEntry = {
+        path: filePath,
+        url: signedUrl,
+        status: "pending" as const,
+        feedback: "",
+        uploadedAt,
+      };
 
-        if (fileInputRef.current) fileInputRef.current.value = "";
-      },
-      async () => {
-        try {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+      const nextDocs = {
+        ...userDocs,
+        [docId]: updatedDocEntry,
+      };
 
-          const userDocRef = doc(db, "users", user.uid);
-          await setDoc(
-            userDocRef,
-            {
-              documents: {
-                [docId]: {
-                  url: downloadURL,
-                  status: "pending",
-                  feedback: "",
-                  uploadedAt: new Date().toISOString(),
-                },
-              },
-            },
-            { merge: true },
-          );
+      // Persist path (never rely on expiring signed URLs alone)
+      const persistedDocs = Object.fromEntries(
+        Object.entries(nextDocs).map(([k, v]) => [
+          k,
+          {
+            path: (v as any).path || "",
+            url: (v as any).path ? "" : (v as any).url || "",
+            status: (v as any).status || "pending",
+            feedback: (v as any).feedback || "",
+            uploadedAt: (v as any).uploadedAt || uploadedAt,
+          },
+        ]),
+      );
 
-          setUserDocs((prev) => ({
-            ...prev,
-            [docId]: {
-              url: downloadURL,
-              status: "pending",
-              feedback: "",
-              uploadedAt: new Date().toISOString(),
-            },
-          }));
-          setDocStatuses((prev) => ({ ...prev, [docId]: "pending" }));
-          toast.success(`${docId.toUpperCase()} uploaded successfully!`);
-        } catch (dbErr) {
-          console.error("Error saving document status to Firestore:", dbErr);
-          toast.error(
-            "File uploaded but failed to update status. Please refresh.",
-          );
-        } finally {
-          setUploadingDoc(null);
-          setUploadProgress((prev) => ({ ...prev, [docId]: 0 }));
-          if (fileInputRef.current) fileInputRef.current.value = "";
-        }
-      },
-    );
+      const { error: dbErr } = await supabase
+        .from("profiles")
+        .update({ documents: persistedDocs })
+        .eq("id", user.id);
+
+      if (dbErr) throw dbErr;
+
+      setUserDocs(nextDocs);
+      setDocStatuses((prev) => ({ ...prev, [docId]: "pending" }));
+      setUploadProgress((prev) => ({ ...prev, [docId]: 100 }));
+      toast.success(`${docId.toUpperCase()} uploaded successfully!`);
+    } catch (error: any) {
+      console.error("Upload error:", error);
+      toast.error(error?.message || "Upload failed. Please try again.");
+    } finally {
+      setUploadingDoc(null);
+      setUploadProgress((prev) => ({ ...prev, [docId]: 0 }));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -628,38 +609,55 @@ export default function Dashboard() {
 
     setIsSubmitting(true);
     try {
-      const userDocRef = doc(db, "users", user.uid);
-      await setDoc(
-        userDocRef,
+      const updatedProfile = {
+        ...editProfileData,
+        name: editProfileData.displayName || user?.displayName || "",
+        email: user?.email || "",
+        cgpa: isHighSchool ? null : parseFloat(cgpa),
+        germanGrade: isHighSchool ? null : parseFloat(germanGrade || "0"),
+        submittedAt: new Date().toISOString(),
+      };
+
+      const { error: profileErr } = await supabase
+        .from("profiles")
+        .update({
+          profile: updatedProfile,
+          status: "submitted",
+        })
+        .eq("id", user!.id);
+      if (profileErr) throw profileErr;
+
+      const { error: appErr } = await supabase.from("applications").upsert(
         {
-          profile: {
-            cgpa: parseFloat(cgpa),
-            germanGrade: parseFloat(germanGrade),
-            submittedAt: new Date().toISOString(),
-          },
+          user_id: user!.id,
+          full_name: user!.displayName || editProfileData.displayName || "Candidate",
+          email: user!.email || null,
+          nigerian_cgpa: isHighSchool ? null : parseFloat(cgpa),
+          german_grade: isHighSchool ? null : parseFloat(germanGrade || "0"),
+          transcript_url: (userDocs.transcript as any)?.path || userDocs.transcript?.url || null,
+          passport_url: (userDocs.passport as any)?.path || userDocs.passport?.url || null,
           status: "submitted",
         },
-        { merge: true },
+        { onConflict: "user_id" },
       );
+      if (appErr) throw appErr;
 
       setAppStatus("submitted");
 
-      // Trigger Email Extension via 'mail' collection
-      await addDoc(collection(db, "mail"), {
-        to: "admin@move2deutschland.com",
-        message: {
-          subject: `New Application Submitted: ${user.displayName || user.email}`,
-          html: `
-            <h2>New Application</h2>
-            <p><strong>Name:</strong> ${user.displayName || "N/A"}</p>
-            <p><strong>Email:</strong> ${user.email}</p>
-            ${isHighSchool ? `<p><strong>High School Exam:</strong> ${editProfileData.highSchoolExam}</p>` : ""}
-            ${!isHighSchool ? `<p><strong>Nigerian CGPA:</strong> ${cgpa}</p>` : ""}
-            ${!isHighSchool ? `<p><strong>German Grade:</strong> ${germanGrade}</p>` : ""}
-            <p>Please review their documents in the dashboard.</p>
-          `,
-        },
-      });
+      // Dispatch notification via Supabase Edge Function (non-fatal if email secrets aren't set yet)
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            type: "application_submitted",
+            toEmail: "admin@move2deutschland.com",
+            candidateName: user!.displayName || user!.email || "Candidate",
+            subject: `New Application Submitted: ${user!.displayName || user!.email}`,
+            message: `${user!.displayName || user!.email} has submitted their application for review.`,
+          },
+        });
+      } catch (notifyErr) {
+        console.warn("Notification dispatch skipped:", notifyErr);
+      }
 
       toast.success(
         "Application submitted successfully! We will review your documents shortly.",
@@ -1567,15 +1565,12 @@ export default function Dashboard() {
                     Our expert consultants are available to help you with your
                     application.
                   </p>
-                  <a
-                    href="https://wa.me/2348123456789?text=Hello%20Move2Deutschland%20Support"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to="/contact"
+                    className="block w-full text-center bg-gold text-prussian-blue font-bold py-2.5 rounded-xl hover:bg-yellow-400 transition-colors text-sm shadow-md cursor-pointer"
                   >
-                    <button className="w-full bg-gold text-prussian-blue font-bold py-2.5 rounded-xl hover:bg-yellow-400 transition-colors text-sm shadow-md cursor-pointer">
-                      Contact Support
-                    </button>
-                  </a>
+                    Contact Support
+                  </Link>
                 </div>
               </section>
             </div>

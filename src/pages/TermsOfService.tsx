@@ -306,7 +306,7 @@ export default function TermsOfService() {
                   </li>
                 </ul>
                 <p className="text-slate-650 leading-relaxed">
-                  Move2Deutschland is backed by Firebase Authentication. We
+                  Move2Deutschland is backed by Supabase Authentication. We
                   reserve the right to suspend or terminate accounts that
                   violate security policies or exhibit suspicious activities.
                 </p>
@@ -487,7 +487,6 @@ export default function TermsOfService() {
                     <strong>Move2Deutschland Legal Compliance</strong>
                   </p>
                   <p>Email: legal@move2deutschland.com</p>
-                  <p>WhatsApp Support: +234 812 345 6789</p>
                   <p>Lagos Office: consultations@move2deutschland.com</p>
                 </div>
               </section>

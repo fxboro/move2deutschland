@@ -12,18 +12,11 @@ import {
   AlertCircle,
 } from "lucide-react";
 import {
-  signInWithPopup,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  updateProfile,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  onAuthStateChanged,
-  setPersistence,
-  browserLocalPersistence,
-  browserSessionPersistence,
-} from "firebase/auth";
-import { auth, googleProvider } from "../firebase";
+  supabase,
+  toAppUser,
+  setSessionPersistence,
+  SITE_URL,
+} from "../lib/supabase";
 import Logo from "../components/Logo";
 import { checkIsAdmin, ensureUserDocumentExists } from "../utils/auth";
 import { useToast } from "../components/Toast";
@@ -34,50 +27,40 @@ import {
 } from "../utils/navigation";
 import { resetFormAria, useFormAriaSync } from "../utils/useFormAriaSync";
 
-// Helper function to sanitize Firebase Auth error codes into friendly user messages
+// Helper function to sanitize Supabase Auth error messages into friendly user messages
 function getAuthErrorMessage(err: any): string {
   if (!err) return "Something went wrong. Please try again.";
 
-  const code = err.code || "";
-  const message = err.message || "";
+  const msg = String(err.message || err.error_description || "").toLowerCase();
 
   if (
-    code === "auth/invalid-credential" ||
-    message.includes("auth/invalid-credential") ||
-    code === "auth/wrong-password" ||
-    code === "auth/user-not-found"
+    msg.includes("invalid login credentials") ||
+    msg.includes("invalid email or password") ||
+    msg.includes("invalid_credentials")
   ) {
     return "Invalid email or password. Please try again.";
   }
+  if (msg.includes("email not confirmed")) {
+    return "Please verify your email address before signing in. Check your inbox for the confirmation link.";
+  }
   if (
-    code === "auth/email-already-in-use" ||
-    message.includes("auth/email-already-in-use")
+    msg.includes("already registered") ||
+    msg.includes("already been registered") ||
+    msg.includes("user already exists")
   ) {
     return "An account with this email address already exists. Please sign in.";
   }
-  if (code === "auth/weak-password" || message.includes("auth/weak-password")) {
+  if (msg.includes("password should be at least") || msg.includes("weak password")) {
     return "Password is too weak. Please use at least 8 characters with a mix of uppercase, lowercase, numbers, and symbols.";
   }
-  if (
-    code === "auth/too-many-requests" ||
-    message.includes("auth/too-many-requests")
-  ) {
+  if (msg.includes("rate limit") || msg.includes("too many requests")) {
     return "Too many failed attempts. Please wait a few minutes and try again.";
   }
-  if (
-    code === "auth/network-request-failed" ||
-    message.includes("auth/network-request-failed")
-  ) {
+  if (msg.includes("failed to fetch") || msg.includes("network")) {
     return "Network error. Please check your internet connection and try again.";
   }
-  if (code === "auth/invalid-email" || message.includes("auth/invalid-email")) {
+  if (msg.includes("invalid email") || msg.includes("unable to validate email")) {
     return "Please enter a valid email address.";
-  }
-  if (
-    code === "auth/popup-closed-by-user" ||
-    message.includes("auth/popup-closed-by-user")
-  ) {
-    return "Google authentication sign-in window was closed before completion.";
   }
 
   return "Authentication failed. Please check your details and try again.";
@@ -142,10 +125,13 @@ export default function Auth() {
   // Redirect already-signed-in visitors away from /auth
   useEffect(() => {
     let cancelled = false;
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (cancelled || !currentUser || isAuthenticatingRef.current) return;
-      if (currentUser.emailVerified) {
-        const isAdmin = await checkIsAdmin(currentUser);
+
+    const checkSessionUser = async (rawUser: any) => {
+      if (cancelled || !rawUser || isAuthenticatingRef.current) return;
+      const appUser = toAppUser(rawUser);
+      if (!appUser) return;
+      if (appUser.emailVerified) {
+        const isAdmin = await checkIsAdmin(appUser);
         if (!cancelled) {
           navigate(isAdmin ? "/admin" : postAuthPath, { replace: true });
         }
@@ -153,10 +139,19 @@ export default function Auth() {
         rememberPostAuthPath(postAuthPath);
         navigate("/verify-email", { replace: true });
       }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      checkSessionUser(data.session?.user ?? null);
     });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      checkSessionUser(session?.user ?? null);
+    });
+
     return () => {
       cancelled = true;
-      unsubscribe();
+      authListener.subscription.unsubscribe();
     };
   }, [navigate, postAuthPath]);
 
@@ -211,11 +206,13 @@ export default function Auth() {
     setIsLoading(true);
     setError(null);
     try {
-      const actionCodeSettings = {
-        url: `${window.location.origin}/reset-password`,
-        handleCodeInApp: true,
-      };
-      await sendPasswordResetEmail(auth, trimmedEmail, actionCodeSettings);
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        trimmedEmail,
+        {
+          redirectTo: `${SITE_URL}/reset-password`,
+        },
+      );
+      if (resetError) throw resetError;
       toast.success("Password reset email sent! Please check your inbox.");
       setIsForgotPassword(false);
       setIsLogin(true);
@@ -252,33 +249,52 @@ export default function Auth() {
     isAuthenticatingRef.current = true;
     try {
       if (isLogin) {
-        await setPersistence(
-          auth,
-          keepSignedIn ? browserLocalPersistence : browserSessionPersistence,
-        );
-        const userCredential = await signInWithEmailAndPassword(
-          auth,
-          trimmedEmail,
+        setSessionPersistence(keepSignedIn);
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
           password,
-        );
-        if (userCredential.user.emailVerified) {
-          goAfterAuth(true, await checkIsAdmin(userCredential.user));
-        } else {
-          goAfterAuth(false, false);
+        });
+        if (signInError) throw signInError;
+        const appUser = toAppUser(data.user);
+        if (appUser) {
+          await ensureUserDocumentExists(appUser);
+          if (appUser.emailVerified) {
+            goAfterAuth(true, await checkIsAdmin(appUser));
+          } else {
+            try {
+              sessionStorage.setItem("m2d_pending_verify_email", trimmedEmail);
+            } catch {
+              // ignore
+            }
+            goAfterAuth(false, false);
+          }
         }
       } else {
-        const userCredential = await createUserWithEmailAndPassword(
-          auth,
-          trimmedEmail,
+        setSessionPersistence(true);
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: trimmedEmail,
           password,
-        );
-        if (userCredential.user) {
-          await updateProfile(userCredential.user, { displayName: trimmedName });
+          options: {
+            data: { full_name: trimmedName },
+            emailRedirectTo: `${SITE_URL}${postAuthPath}`,
+          },
+        });
+        if (signUpError) throw signUpError;
+        const appUser = toAppUser(data.user);
+        if (data.session && appUser) {
           await ensureUserDocumentExists({
-            ...userCredential.user,
+            ...appUser,
             displayName: trimmedName,
-          } as any);
-          await sendEmailVerification(userCredential.user);
+          });
+        }
+        if (appUser?.emailVerified && data.session) {
+          goAfterAuth(true, await checkIsAdmin(appUser));
+        } else {
+          try {
+            sessionStorage.setItem("m2d_pending_verify_email", trimmedEmail);
+          } catch {
+            // ignore
+          }
           goAfterAuth(false, false);
         }
       }
@@ -302,24 +318,17 @@ export default function Auth() {
     setError(null);
     isAuthenticatingRef.current = true;
     try {
-      if (isLogin) {
-        await setPersistence(
-          auth,
-          keepSignedIn ? browserLocalPersistence : browserSessionPersistence,
-        );
-      }
-      const result = await signInWithPopup(auth, googleProvider);
-      if (result.user) {
-        await ensureUserDocumentExists(result.user);
-      }
-      if (result.user.emailVerified) {
-        goAfterAuth(true, await checkIsAdmin(result.user));
-      } else {
-        goAfterAuth(false, false);
-      }
+      setSessionPersistence(isLogin ? keepSignedIn : true);
+      rememberPostAuthPath(postAuthPath);
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${SITE_URL}/auth`,
+        },
+      });
+      if (oauthError) throw oauthError;
     } catch (err: any) {
       setError(getAuthErrorMessage(err));
-    } finally {
       isAuthenticatingRef.current = false;
       setIsLoading(false);
     }
@@ -524,36 +533,6 @@ export default function Auth() {
               </div>
             ) : (
               <>
-                {isLogin && (
-                  <div className="mt-2">
-                    <label
-                      htmlFor="keep-signed-in"
-                      className="auth-checkbox-label flex items-start gap-2.5 min-h-11 py-1.5 text-sm font-medium text-slate-700 cursor-pointer"
-                    >
-                      <input
-                        id="keep-signed-in"
-                        name="keep-signed-in"
-                        type="checkbox"
-                        checked={keepSignedIn}
-                        onChange={(e) => setKeepSignedIn(e.target.checked)}
-                        aria-describedby="keep-signed-in-hint"
-                        className="auth-checkbox mt-0.5"
-                      />
-                      <span>
-                        <span className="block font-semibold text-slate-800">
-                          Keep me signed in
-                        </span>
-                        <span
-                          id="keep-signed-in-hint"
-                          className="block text-xs text-slate-600 mt-0.5"
-                        >
-                          Uncheck on a shared or public computer so your session ends when you close the browser.
-                        </span>
-                      </span>
-                    </label>
-                  </div>
-                )}
-
                 {!isLogin && (
                   <div className="field">
                     <label
@@ -657,37 +636,7 @@ export default function Auth() {
                     )}
                   </div>
 
-                  {isLogin && (
-                  <div className="mt-2">
-                    <label
-                      htmlFor="keep-signed-in"
-                      className="auth-checkbox-label flex items-start gap-2.5 min-h-11 py-1.5 text-sm font-medium text-slate-700 cursor-pointer"
-                    >
-                      <input
-                        id="keep-signed-in"
-                        name="keep-signed-in"
-                        type="checkbox"
-                        checked={keepSignedIn}
-                        onChange={(e) => setKeepSignedIn(e.target.checked)}
-                        aria-describedby="keep-signed-in-hint"
-                        className="auth-checkbox mt-0.5"
-                      />
-                      <span>
-                        <span className="block font-semibold text-slate-800">
-                          Keep me signed in
-                        </span>
-                        <span
-                          id="keep-signed-in-hint"
-                          className="block text-xs text-slate-600 mt-0.5"
-                        >
-                          Uncheck on a shared or public computer so your session ends when you close the browser.
-                        </span>
-                      </span>
-                    </label>
-                  </div>
-                )}
-
-                {!isLogin && (
+                  {!isLogin && (
                     <ul
                       id="password-rules"
                       className="rules-list text-xs text-slate-600 space-y-1 mb-2 list-none p-0"

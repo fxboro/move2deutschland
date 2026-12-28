@@ -9,7 +9,6 @@ import SocialProof from "../components/SocialProof";
 import PartnerMarquee from "../components/PartnerMarquee";
 import TestimonialCarousel from "../components/TestimonialCarousel";
 import CostsSupport from "../components/CostsSupport";
-import WhatsAppButton from "../components/WhatsAppButton";
 import { Goal, clearProgress, hasResumableProgress } from "../utils/assessment";
 import { authUrl, scrollToId } from "../utils/navigation";
 
@@ -309,7 +308,6 @@ export default function Landing() {
       </main>
 
       <Footer />
-      <WhatsAppButton />
     </div>
   );
 }

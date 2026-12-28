@@ -65,6 +65,15 @@ describe("claims and placeholders", () => {
     expect(link).not.toContain("%25");
     expect(decodeURIComponent(link.split("text=")[1])).toBe(CONTACT.whatsapp.message);
   });
+
+  it("keeps WhatsApp chat and placeholder number removed from public UI", () => {
+    for (const f of files.filter((f) => /Landing|Contact|Footer|Dashboard|TermsOfService/.test(f))) {
+      const text = read(f);
+      expect(text, f).not.toMatch(/WhatsAppButton/);
+      expect(text, f).not.toMatch(/wa\.me/);
+      expect(text, f).not.toMatch(/234\s?812\s?345\s?6789/);
+    }
+  });
 });
 
 describe("FAQ deep links", () => {

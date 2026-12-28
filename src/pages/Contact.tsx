@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { Link, useSearchParams } from "react-router-dom";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "../firebase";
-import { CONTACT, whatsappLink } from "../content/facts";
+import { supabase } from "../lib/supabase";
+import { CONTACT } from "../content/facts";
 import { authUrl } from "../utils/navigation";
 import {
-  MessageSquare,
   Mail,
   Clock,
   MapPin,
@@ -33,14 +31,6 @@ interface ContactCard {
 }
 
 const contactCards: ContactCard[] = [
-  {
-    icon: <MessageSquare className="w-6 h-6" />,
-    title: "Chat on WhatsApp",
-    detail: CONTACT.whatsapp.display,
-    sub: CONTACT.responseTime ?? "We reply as soon as we can",
-    href: whatsappLink("Hello Move2Deutschland"),
-    external: true,
-  },
   {
     icon: <Mail className="w-6 h-6" />,
     title: "Send an Email",
@@ -108,7 +98,7 @@ export default function Contact() {
     if (metaDescription) {
       metaDescription.setAttribute(
         "content",
-        "Get in touch with Move2Deutschland. Send us a message, chat with us on WhatsApp, or email us for study in Germany & Opportunity Card visa assistance.",
+        "Get in touch with Move2Deutschland. Send us a message or email us for study in Germany & Opportunity Card visa assistance.",
       );
     }
   }, []);
@@ -147,15 +137,15 @@ export default function Contact() {
     setSendError(null);
     try {
       // Only show success once the database has confirmed the write.
-      await addDoc(collection(db, "contactSubmissions"), {
+      const { error } = await supabase.from("contact_submissions").insert({
         name: fullName.trim(),
         email: email.trim(),
         phone: phone.trim(),
         subject,
         message: message.trim(),
         status: "new",
-        createdAt: serverTimestamp(),
       });
+      if (error) throw error;
       setSubmitted(true);
     } catch (err) {
       console.error("Contact submission failed:", err);
@@ -573,15 +563,6 @@ export default function Contact() {
               Start application
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <a
-              href={whatsappLink("Hello Move2Deutschland")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-8 py-3.5 bg-white/10 text-white font-bold rounded-xl border border-white/20 hover:bg-white/20 transition-all cursor-pointer"
-            >
-              <MessageSquare className="w-4 h-4" />
-              Chat on WhatsApp
-            </a>
           </div>
         </motion.div>
       </section>

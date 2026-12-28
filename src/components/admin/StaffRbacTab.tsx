@@ -1,9 +1,8 @@
 import React, { useState } from "react";
-import { UserItem, AuditLogItem } from "../../services/adminService";
-import { ShieldCheck, UserCheck, Key, History, Search, AlertTriangle, Shield } from "lucide-react";
+import { UserItem, AuditLogItem, recordAuditLog } from "../../services/adminService";
+import { ShieldCheck, UserCheck, Key, History, Search, Shield } from "lucide-react";
 import { useToast } from "../Toast";
-import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "../../firebase";
+import { supabase } from "../../lib/supabase";
 
 interface StaffRbacTabProps {
   users: UserItem[];
@@ -23,13 +22,11 @@ export default function StaffRbacTab({
   const toast = useToast();
 
   const staffUsers = users.filter((u) => {
-    const isStaff =
+    return (
       u.role === "super_admin" ||
       u.role === "counselor" ||
-      u.role === "document_verifier" ||
-      u.email === "chimadayo43@gmail.com" ||
-      u.email === "admin@move2deutschland.com";
-    return isStaff;
+      u.role === "document_verifier"
+    );
   });
 
   const allEligibleUsers = users.filter((u) => {
@@ -43,12 +40,21 @@ export default function StaffRbacTab({
   const handleAssignRole = async (targetUser: UserItem, roleToAssign: string) => {
     setUpdating(true);
     try {
-      const userRef = doc(db, "users", targetUser.id);
-      await updateDoc(userRef, {
-        role: roleToAssign,
-        roleAssignedAt: serverTimestamp(),
-        roleAssignedBy: currentSuperAdminEmail,
-      });
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          role: roleToAssign,
+          role_assigned_at: new Date().toISOString(),
+          role_assigned_by: currentSuperAdminEmail,
+        })
+        .eq("id", targetUser.id);
+      if (error) throw error;
+
+      await recordAuditLog(
+        `Role assigned: ${roleToAssign}`,
+        targetUser.id,
+        `Updated by ${currentSuperAdminEmail}`,
+      );
 
       toast.success(`Role for ${targetUser.displayName || targetUser.email} set to: ${roleToAssign}`);
       setSelectedUser(null);
@@ -59,8 +65,8 @@ export default function StaffRbacTab({
     }
   };
 
-  const getRoleBadge = (role?: string, email?: string) => {
-    if (email === "chimadayo43@gmail.com" || role === "super_admin") {
+  const getRoleBadge = (role?: string) => {
+    if (role === "super_admin") {
       return (
         <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#003153] text-[#FFCC00] border border-[#FFCC00]/30 flex items-center space-x-1">
           <Shield className="w-3 h-3" />
@@ -118,8 +124,8 @@ export default function StaffRbacTab({
               </div>
 
               <div className="flex items-center space-x-3">
-                {getRoleBadge(u.role, u.email)}
-                {u.email !== "chimadayo43@gmail.com" && (
+                {getRoleBadge(u.role)}
+                {u.email !== currentSuperAdminEmail && (
                   <button
                     type="button"
                     onClick={() => {
@@ -174,7 +180,7 @@ export default function StaffRbacTab({
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  {getRoleBadge(cand.role, cand.email)}
+                  {getRoleBadge(cand.role)}
                   <button
                     type="button"
                     onClick={() => {
@@ -217,8 +223,10 @@ export default function StaffRbacTab({
                 <div className="text-right text-[11px] text-slate-400">
                   <p className="font-medium text-slate-600 dark:text-slate-300">{log.by}</p>
                   <p>
-                    {log.timestamp?.toDate
-                      ? log.timestamp.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                    {log.timestamp
+                      ? new Date(
+                          log.timestamp?.toDate ? log.timestamp.toDate() : log.timestamp,
+                        ).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
                       : "Recently"}
                   </p>
                 </div>
