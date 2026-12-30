@@ -486,8 +486,8 @@ export default function TermsOfService() {
                   <p>
                     <strong>Move2Deutschland Legal Compliance</strong>
                   </p>
-                  <p>Email: legal@move2deutschland.com</p>
-                  <p>Lagos Office: consultations@move2deutschland.com</p>
+                  <p>Email: info@move2deutschland.com</p>
+                  <p>Admin: admin@move2deutschland.com</p>
                 </div>
               </section>
             </div>

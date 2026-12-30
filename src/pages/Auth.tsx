@@ -23,9 +23,22 @@ import { useToast } from "../components/Toast";
 import {
   resolvePostAuthPath,
   rememberPostAuthPath,
+  consumePostAuthPath,
   sanitizeRoute,
 } from "../utils/navigation";
 import { resetFormAria, useFormAriaSync } from "../utils/useFormAriaSync";
+
+function getRedirectOrigin(): string {
+  if (
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1") &&
+    window.location.port !== ""
+  ) {
+    return window.location.origin;
+  }
+  return SITE_URL;
+}
 
 // Helper function to sanitize Supabase Auth error messages into friendly user messages
 function getAuthErrorMessage(err: any): string {
@@ -61,6 +74,20 @@ function getAuthErrorMessage(err: any): string {
   }
   if (msg.includes("invalid email") || msg.includes("unable to validate email")) {
     return "Please enter a valid email address.";
+  }
+
+  if (
+    msg.includes("access_denied") ||
+    msg.includes("cancelled") ||
+    msg.includes("canceled")
+  ) {
+    return "Google sign-in was cancelled. You can try again or use email and password.";
+  }
+  if (
+    msg.includes("provider is not enabled") ||
+    msg.includes("unsupported provider")
+  ) {
+    return "Google sign-in is not enabled yet. Please sign in with email and password.";
   }
 
   return "Authentication failed. Please check your details and try again.";
@@ -122,7 +149,22 @@ export default function Auth() {
     }
   };
 
-  // Redirect already-signed-in visitors away from /auth
+  // Surface OAuth callback errors from query or hash parameters
+  useEffect(() => {
+    const queryError =
+      searchParams.get("error_description") || searchParams.get("error");
+    const hashParams = new URLSearchParams(
+      typeof window !== "undefined" ? window.location.hash.replace(/^#/, "") : "",
+    );
+    const hashError =
+      hashParams.get("error_description") || hashParams.get("error");
+    const callbackError = queryError || hashError;
+    if (callbackError) {
+      setError(getAuthErrorMessage({ message: callbackError }));
+    }
+  }, [searchParams]);
+
+  // Redirect already-signed-in visitors away from /auth (and after OAuth callback)
   useEffect(() => {
     let cancelled = false;
 
@@ -130,13 +172,16 @@ export default function Auth() {
       if (cancelled || !rawUser || isAuthenticatingRef.current) return;
       const appUser = toAppUser(rawUser);
       if (!appUser) return;
+      await ensureUserDocumentExists(appUser);
+      if (cancelled) return;
+      const targetPath = consumePostAuthPath(postAuthPath);
       if (appUser.emailVerified) {
         const isAdmin = await checkIsAdmin(appUser);
         if (!cancelled) {
-          navigate(isAdmin ? "/admin" : postAuthPath, { replace: true });
+          navigate(isAdmin ? "/admin" : targetPath, { replace: true });
         }
       } else {
-        rememberPostAuthPath(postAuthPath);
+        rememberPostAuthPath(targetPath);
         navigate("/verify-email", { replace: true });
       }
     };
@@ -209,7 +254,7 @@ export default function Auth() {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(
         trimmedEmail,
         {
-          redirectTo: `${SITE_URL}/reset-password`,
+          redirectTo: `${getRedirectOrigin()}/reset-password`,
         },
       );
       if (resetError) throw resetError;
@@ -276,7 +321,7 @@ export default function Auth() {
           password,
           options: {
             data: { full_name: trimmedName },
-            emailRedirectTo: `${SITE_URL}${postAuthPath}`,
+            emailRedirectTo: `${getRedirectOrigin()}${postAuthPath}`,
           },
         });
         if (signUpError) throw signUpError;
@@ -323,7 +368,7 @@ export default function Auth() {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${SITE_URL}/auth`,
+          redirectTo: `${getRedirectOrigin()}/auth`,
         },
       });
       if (oauthError) throw oauthError;

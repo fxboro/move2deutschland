@@ -457,7 +457,7 @@ export default function PrivacyPolicy() {
                 </ul>
                 <p className="text-slate-650 leading-relaxed">
                   To exercise any of these rights, please email us at{" "}
-                  <strong>legal@move2deutschland.com</strong> with your
+                  <strong>info@move2deutschland.com</strong> with your
                   registered account email.
                 </p>
               </section>
@@ -518,7 +518,7 @@ export default function PrivacyPolicy() {
                   <p>
                     <strong>Move2Deutschland Data Protection Office</strong>
                   </p>
-                  <p>Email: legal@move2deutschland.com</p>
+                  <p>Email: info@move2deutschland.com</p>
                   <p>Attn: Data Privacy & Compliance</p>
                   <p>Address: Lagos, Nigeria</p>
                 </div>

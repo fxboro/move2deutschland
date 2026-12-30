@@ -13,7 +13,7 @@ import * as authUtils from '../src/utils/auth';
 // ---------------------------------------------------------
 
 vi.mock('../src/lib/supabase', () => ({
-  SITE_URL: 'https://move2deutschland.netlify.app',
+  SITE_URL: 'https://move2deutschland.com',
   setSessionPersistence: vi.fn(),
   toAppUser: (user: any) =>
     user
@@ -110,7 +110,7 @@ describe('Auth Page - Reset Password Feature', () => {
     await waitFor(() => {
       expect(supabaseLib.supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith(
         'candidate@example.com',
-        { redirectTo: 'https://move2deutschland.netlify.app/reset-password' }
+        { redirectTo: 'http://localhost:3000/reset-password' }
       );
     });
 
@@ -271,7 +271,7 @@ describe('Auth Page - Registration & Modern Form UX', () => {
         password: 'StrongPass1!',
         options: {
           data: { full_name: 'Ada Lovelace' },
-          emailRedirectTo: 'https://move2deutschland.netlify.app/dashboard?route=study',
+          emailRedirectTo: 'http://localhost:3000/dashboard?route=study',
         },
       });
     });
@@ -379,6 +379,37 @@ describe('Auth Page - Registration & Modern Form UX', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Verify Email Page')).toBeDefined();
+    });
+  });
+
+  it('starts Google OAuth and remembers the selected route for callback return', async () => {
+    vi.mocked(supabaseLib.supabase.auth.signInWithOAuth).mockResolvedValueOnce({
+      data: { provider: 'google', url: 'https://accounts.google.com/o/oauth2/auth' },
+      error: null,
+    } as any);
+
+    renderAuth('/auth?mode=login&redirect=/dashboard&route=work');
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue with Google/i }));
+
+    await waitFor(() => {
+      expect(supabaseLib.supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
+        provider: 'google',
+        options: {
+          redirectTo: 'http://localhost:3000/auth',
+        },
+      });
+    });
+    expect(sessionStorage.getItem('m2d_post_auth_redirect')).toBe('/dashboard?route=work');
+  });
+
+  it('displays a friendly sanitized error when Google OAuth returns access_denied', async () => {
+    renderAuth('/auth?mode=login&error=access_denied');
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Google sign-in was cancelled. You can try again or use email and password.')
+      ).toBeDefined();
     });
   });
 });

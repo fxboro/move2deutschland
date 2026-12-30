@@ -8,7 +8,7 @@ const supabasePublishableKey =
 
 export const SITE_URL =
   (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") ||
-  (typeof window !== "undefined" ? window.location.origin : "https://move2deutschland.netlify.app");
+  (typeof window !== "undefined" ? window.location.origin : "https://move2deutschland.com");
 
 export const CANDIDATE_DOCS_BUCKET = "candidate-documents";
 

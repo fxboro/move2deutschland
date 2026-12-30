@@ -97,9 +97,9 @@ Deno.serve(async (req: Request) => {
 
   try {
     const payload = (await req.json()) as NotificationPayload;
-    const siteUrl = Deno.env.get("SITE_URL") || "https://move2deutschland.netlify.app";
+    const siteUrl = Deno.env.get("SITE_URL") || "https://move2deutschland.com";
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("FROM_EMAIL") || "Move2Deutschland <notifications@move2deutschland.com>";
+    const fromEmail = Deno.env.get("FROM_EMAIL") || "Move2Deutschland <info@move2deutschland.com>";
     const twilioSid = Deno.env.get("TWILIO_ACCOUNT_SID");
     const twilioToken = Deno.env.get("TWILIO_AUTH_TOKEN");
     const twilioFrom = Deno.env.get("TWILIO_PHONE_NUMBER");
