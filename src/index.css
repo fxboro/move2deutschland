@@ -53,13 +53,13 @@
   /* Fixed header (top margin + bar). Used for scroll offsets everywhere. */
   --header-offset: 6.5rem;
   --container-max: 72rem;
-  --container-pad: clamp(1rem, 4vw, 3rem);
+  --container-pad: clamp(1.25rem, 5vw, 3rem);
   --section-y: clamp(3rem, 7vw, 5rem);
   --measure: 68ch; /* comfortable 65-75 character line length */
 
-  /* Fluid headings */
-  --text-display: clamp(2rem, 1.2rem + 3.6vw, 3.5rem);
-  --text-h2: clamp(1.625rem, 1.1rem + 2vw, 2.5rem);
+  /* Fluid headings (max <= 2.5x min for WCAG 1.4.4 zoom) */
+  --text-display: clamp(2.125rem, 1.35rem + 3.2vw, 3.75rem);
+  --text-h2: clamp(1.625rem, 1.15rem + 1.9vw, 2.5rem);
   --text-h3: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
 
   /* Interactive sizing & focus */
@@ -71,7 +71,7 @@
 }
 
 html {
-  scroll-padding-top: var(--header-offset);
+  scroll-padding-top: calc(var(--header-offset) + env(safe-area-inset-top, 0px));
 }
 
 body {
@@ -80,12 +80,17 @@ body {
   background-color: #fcfdfd;
   -webkit-font-smoothing: antialiased;
   line-height: 1.6;
+  overflow-wrap: break-word;
   overflow-x: clip;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
 }
 
 /* Anything that can be an in-page target clears the sticky header */
 [id] {
-  scroll-margin-top: var(--header-offset);
+  scroll-margin-top: calc(var(--header-offset) + env(safe-area-inset-top, 0px));
 }
 
 /* Visible keyboard focus on every interactive control */
@@ -139,14 +144,20 @@ summary:focus-visible,
 }
 .measure {
   max-width: var(--measure);
+  text-wrap: pretty;
+}
+.prose-pretty {
+  text-wrap: pretty;
 }
 .text-display {
   font-size: var(--text-display);
-  line-height: 1.15;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
 }
 .text-h2 {
   font-size: var(--text-h2);
-  line-height: 1.2;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
 }
 .text-h3 {
   font-size: var(--text-h3);
@@ -174,6 +185,10 @@ summary:focus-visible,
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
 }
 
 /* Custom premium design system utilities */

@@ -58,7 +58,7 @@ export default function Landing() {
         <section
           aria-labelledby="hero-heading"
           data-motion-paused={isHeroMotionPaused ? "true" : undefined}
-          className="relative isolate overflow-hidden overflow-clip bg-prussian-blue text-white"
+          className="relative isolate flex min-h-[min(92dvh,54rem)] sm:min-h-[min(88dvh,54rem)] flex-col justify-center overflow-hidden overflow-clip bg-prussian-blue text-white"
         >
           {/*
             Hero image is the LCP candidate, so it is a real <img> (discoverable by the
@@ -93,55 +93,61 @@ export default function Landing() {
           */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-gradient-to-b from-prussian-blue/85 via-prussian-blue/70 to-prussian-blue/90 md:bg-gradient-to-r md:from-prussian-blue/95 md:via-prussian-blue/75 md:via-55% md:to-prussian-blue/15"
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-prussian-blue/55 via-prussian-blue/75 via-45% to-prussian-blue/95 md:bg-gradient-to-r md:from-prussian-blue/95 md:via-prussian-blue/75 md:via-55% md:to-prussian-blue/15"
           />
-          <div className="container-page pb-20 pt-32 sm:pb-20 sm:pt-36 md:pb-24 md:pt-40">
-            <h1 id="hero-heading" className="font-heading text-display font-bold max-w-3xl">
+          <div className="container-page pt-36 pb-20 sm:pt-40 sm:pb-24 md:pt-44 md:pb-28">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-sm px-3.5 py-1.5 text-xs font-semibold tracking-wide text-gold-soft mb-5 sm:mb-6">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+              <span>Nigeria &amp; Africa to Germany</span>
+            </div>
+            <h1 id="hero-heading" className="font-heading text-display font-bold max-w-3xl text-white">
               Find your route to Germany, <span className="text-gold">with clear costs and next steps</span>
             </h1>
-            <p className="mt-5 text-lg text-slate-100 measure">
-              Move2Deutschland helps applicants from Nigeria and across Africa explore two routes: studying at a German
-              university, or going as a skilled worker with the Opportunity Card.
+            <p className="mt-4 sm:mt-5 text-[1rem] sm:text-lg leading-relaxed text-slate-200 max-w-[36ch] sm:max-w-[52ch] prose-pretty">
+              Explore German universities or the Opportunity Card—with transparent costs and step-by-step guidance.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 sm:mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a
                 href="#find-route"
                 onClick={goTo("find-route")}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gold px-8 py-3 text-base font-bold text-prussian-blue hover:bg-gold-hover"
+                className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-[0.95rem] sm:text-base font-bold text-prussian-blue shadow-[0_12px_28px_-6px_rgba(212,175,55,0.45)] hover:bg-gold-hover transition-colors"
               >
                 Find my route <ArrowRight size={18} aria-hidden="true" />
               </a>
               <a
                 href="#pathways"
                 onClick={goTo("pathways", false)}
-                className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-white px-8 py-3 text-base font-bold text-white hover:bg-white/10"
+                className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full border border-white/35 bg-white/10 backdrop-blur-sm px-7 py-3 text-[0.95rem] sm:text-base font-semibold text-white hover:bg-white/20 transition-colors"
               >
                 Explore pathways
               </a>
             </div>
-            <ul className="mt-10 grid gap-3 text-sm sm:grid-cols-3 list-none p-0">
-              {[
-                ["Which route fits me?", "find-route"],
-                ["What will it cost?", "costs"],
-                ["What happens next?", "how-it-works"],
-              ].map(([label, id]) => (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    onClick={goTo(id, false)}
-                    className="flex min-h-11 items-center rounded-xl border border-white/30 bg-prussian-blue/70 px-4 py-2 font-semibold text-white hover:bg-prussian-blue"
-                  >
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-9 sm:mt-12 border-t border-white/15 pt-5">
+              <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 sm:gap-x-8 list-none p-0 text-sm">
+                {[
+                  ["Which route fits me?", "find-route"],
+                  ["What will it cost?", "costs"],
+                  ["What happens next?", "how-it-works"],
+                ].map(([label, id]) => (
+                  <li key={id}>
+                    <a
+                      href={`#${id}`}
+                      onClick={goTo(id, false)}
+                      className="inline-flex min-h-11 items-center gap-1.5 font-medium text-slate-200 hover:text-gold-bright transition-colors"
+                    >
+                      <span>{label}</span>
+                      <ArrowRight size={14} className="text-gold/80" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => setIsHeroMotionPaused((paused) => !paused)}
             aria-label={isHeroMotionPaused ? "Play background motion" : "Pause background motion"}
-            className="hero-motion-toggle absolute bottom-4 left-4 sm:left-auto sm:right-4 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/30 bg-prussian-blue/80 px-3.5 py-2 text-xs font-semibold text-white hover:bg-prussian-blue cursor-pointer"
+            className="hero-motion-toggle absolute bottom-4 right-4 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/30 bg-prussian-blue/80 px-3.5 py-2 text-xs font-semibold text-white hover:bg-prussian-blue cursor-pointer"
           >
             {isHeroMotionPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
             <span className="hidden sm:inline">{isHeroMotionPaused ? "Play motion" : "Pause motion"}</span>
@@ -151,11 +157,14 @@ export default function Landing() {
         {/* 2. Pathway choice */}
         <section id="pathways" aria-labelledby="pathways-heading" className="section-y bg-white">
           <div className="container-page">
-            <h2 id="pathways-heading" className="font-heading text-h2 font-bold text-prussian-blue mb-8">
+            <p className="text-xs font-bold uppercase tracking-widest text-prussian-blue/70 mb-2">
+              Two clear pathways
+            </p>
+            <h2 id="pathways-heading" className="font-heading text-h2 font-bold text-prussian-blue mb-6 sm:mb-8">
               Choose your pathway
             </h2>
-            <div className="grid gap-6 md:grid-cols-2">
-              <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="grid gap-5 sm:gap-6 md:grid-cols-2">
+              <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm transition-shadow hover:shadow-md">
                 <GraduationCap className="text-prussian-blue" size={32} aria-hidden="true" />
                 <h3 className="font-heading text-h3 font-bold text-prussian-blue mt-3">Study in Germany</h3>
                 <p className="mt-2 text-slate-700 measure">
@@ -176,7 +185,7 @@ export default function Landing() {
                 </div>
               </article>
 
-              <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm transition-shadow hover:shadow-md">
                 <Briefcase className="text-prussian-blue" size={32} aria-hidden="true" />
                 <h3 className="font-heading text-h3 font-bold text-prussian-blue mt-3">Work / Opportunity Card</h3>
                 <p className="mt-2 text-slate-700 measure">

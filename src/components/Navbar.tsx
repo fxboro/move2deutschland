@@ -148,10 +148,10 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
     <nav
       aria-label="Primary"
       data-header-state={headerState}
-      className={`navbar-glass fixed top-4 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl px-4 md:px-8 flex justify-between items-center z-50 rounded-2xl transition-[background-color,padding,box-shadow] duration-200 text-white border border-white/20 backdrop-blur-md backdrop-saturate-150 ${
+      className={`navbar-glass fixed top-[max(0.75rem,env(safe-area-inset-top))] sm:top-4 left-1/2 -translate-x-1/2 w-[92%] sm:w-[95%] max-w-7xl px-4 md:px-8 flex justify-between items-center z-50 rounded-2xl transition-[background-color,padding,box-shadow] duration-200 text-white border border-white/20 backdrop-blur-md backdrop-saturate-150 ${
         isSolid
-          ? "bg-prussian-blue/65 py-2.5"
-          : "bg-prussian-blue/35 py-3.5"
+          ? "bg-prussian-blue/65 py-2 md:py-2.5"
+          : "bg-prussian-blue/35 py-2.5 md:py-3.5"
       }`}
     >
       {/* Brand Logo */}
