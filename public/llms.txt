@@ -1,0 +1,37 @@
+# Move2Deutschland
+
+> Private relocation advisory (operating under Buytripsnow OÜ) helping candidates from Nigeria and across Africa study at German universities or pursue careers in Germany and Europe through the German Opportunity Card (Chancenkarte, §§ 20a & 20b AufenthG). Move2Deutschland is not a university, embassy, or government authority; universities decide admissions and German authorities decide visas and residence permits.
+
+## Core Pages
+
+- [Home — Find Your Route to Germany](https://move2deutschland.com/): Overview of study and skilled-worker relocation pathways, transparent cost separation, interactive route-finding assessment, and FAQs.
+- [Opportunity Card (Chancenkarte) Self-Check](https://move2deutschland.com/opportunity-card): Interactive calculator matching §§ 20a & 20b AufenthG rules for both the Direct Skilled Worker route and the 6-point career relocation rubric.
+- [Programs — Study & Career Pathways](https://move2deutschland.com/programs): Detailed comparison of the German university study route and the Opportunity Card career pathway.
+- [About Move2Deutschland](https://move2deutschland.com/about): Mission, advisory role disclaimer, and team information.
+- [Success Stories](https://move2deutschland.com/success-stories): Stories and perspectives on relocating from Nigeria and Africa to Germany.
+- [Contact & Request a Quote](https://move2deutschland.com/contact): Send an enquiry or request a written quote detailing included and optional advisory services.
+- [Privacy Policy](https://move2deutschland.com/privacy): How candidate data and uploaded documents are handled.
+- [Terms of Service](https://move2deutschland.com/terms): Terms governing advisory portal use.
+
+## Agent Knowledge Guides
+
+- [Complete AI Knowledge Base (llms-full.txt)](https://move2deutschland.com/llms-full.txt): Consolidated, citation-ready reference covering Opportunity Card rules, Study in Germany requirements, verified financial indicators (with review dates), transparent cost breakdown, and full FAQ.
+- [Germany Opportunity Card (Chancenkarte) Guide for African Professionals](https://move2deutschland.com/guides/germany-opportunity-card-africa.md): Eligibility pathways, 6-point scoring breakdown, recognition portals, and proof of funds for candidates relocating from Nigeria and Africa.
+- [Study in Germany Guide from Africa](https://move2deutschland.com/guides/study-in-germany-from-africa.md): Public university tuition context, semester contributions, English-taught programs, CGPA conversion, blocked account proof, work limits, and post-study options.
+- [Relocation Costs, Advisory Fees & FAQ](https://move2deutschland.com/guides/relocation-costs-and-faq.md): Clear separation of advisory fees, university charges, living costs, and proof of funds, plus plain-language answers to frequently asked questions.
+
+## Official German Government Sources
+
+- [Make it in Germany — Opportunity Card](https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card): Official federal portal for Opportunity Card (Chancenkarte) rules and requirements.
+- [German Federal Foreign Office — Visa Service](https://www.auswaertiges-amt.de/en/visa-service): Official visa rules and financial proof guidance.
+- [DAAD — Study in Germany](https://www.study-in-germany.de/en/): Official guidance for international students studying in Germany.
+- [anabin — Foreign Degree Database](https://anabin.kmk.org/): Official database for checking foreign university and degree recognition in Germany.
+- [Anerkennung in Deutschland](https://www.anerkennung-in-deutschland.de/): Official portal for recognition of foreign professional and vocational qualifications.
+
+## Contact & Candidate Actions
+
+- Email: info@move2deutschland.com
+- Start eligibility check (no account required for general route check): https://move2deutschland.com/#find-route
+- Opportunity Card calculator: https://move2deutschland.com/opportunity-card
+- Request a written quote: https://move2deutschland.com/contact?topic=quote
+

@@ -3,18 +3,16 @@ import { Link } from "react-router-dom";
 import { Home, Compass, ArrowRight, MessageCircle } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useSeo } from "../utils/seo";
 
 export default function NotFound() {
-  useEffect(() => {
-    document.title = "Page Not Found (404) | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "The page you are looking for does not exist on Move2Deutschland. Return to our homepage to explore tuition-free study and work opportunities in Germany.",
-      );
-    }
-  }, []);
+  useSeo({
+    title: "Page Not Found (404) | Move2Deutschland",
+    description:
+      "The page you are looking for does not exist on Move2Deutschland. Return to our homepage to explore study and Opportunity Card career pathways to Germany.",
+    path: "/404",
+    noindex: true,
+  });
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col justify-between">

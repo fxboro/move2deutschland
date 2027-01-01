@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase, toAppUser, SITE_URL, type AppUser } from "../lib/supabase";
 import { Mail, RefreshCw, LogOut } from "lucide-react";
 import { consumePostAuthPath } from "../utils/navigation";
+import { useSeo } from "../utils/seo";
 
 const PENDING_EMAIL_KEY = "m2d_pending_verify_email";
 
@@ -20,16 +21,15 @@ export default function VerifyEmail() {
   const [message, setMessage] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    document.title = "Verify Email | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Email verification required to access your Move2Deutschland relocation portal dashboard.",
-      );
-    }
+  useSeo({
+    title: "Verify Email | Move2Deutschland",
+    description:
+      "Email verification required to access your Move2Deutschland relocation portal dashboard.",
+    path: "/verify-email",
+    noindex: true,
+  });
 
+  useEffect(() => {
     let mounted = true;
 
     const handleSessionUser = (rawUser: any) => {

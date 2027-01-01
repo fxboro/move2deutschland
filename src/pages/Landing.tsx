@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { GraduationCap, Briefcase, ArrowRight, Compass, Calculator, ListChecks, FileCheck2, Pause, Play } from "lucide-react";
 import LeadQuestionnaire from "../components/LeadQuestionnaire";
-import FAQ from "../components/FAQ";
+import FAQ, { faqs } from "../components/FAQ";
+import { useSeo, buildFaqJsonLd } from "../utils/seo";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import SocialProof from "../components/SocialProof";
@@ -25,14 +26,27 @@ export default function Landing() {
   const [quizKey, setQuizKey] = useState(0);
   const [isHeroMotionPaused, setIsHeroMotionPaused] = useState(false);
 
+  useSeo({
+    title: "Move2Deutschland | Relocate, Study & Build a Career in Germany & Europe from Africa",
+    description:
+      "Relocation advisory helping applicants from Nigeria and across Africa study at German universities or build a career in Germany and Europe via the Opportunity Card (Chancenkarte). Check your fit, review transparent costs, and see official sources.",
+    path: "/",
+    keywords: [
+      "relocate to Germany from Africa",
+      "move to Europe from Nigeria",
+      "career in Germany from Africa",
+      "career in Europe for Africans",
+      "study in Germany from Nigeria",
+      "German Opportunity Card",
+      "Chancenkarte",
+      "skilled worker visa Germany",
+      "Sperrkonto blocked account",
+      "Move2Deutschland",
+    ],
+    jsonLd: buildFaqJsonLd(faqs),
+  });
+
   useEffect(() => {
-    document.title = "Move2Deutschland | Study & Work in Germany from Africa";
-    document
-      .querySelector('meta[name="description"]')
-      ?.setAttribute(
-        "content",
-        "Find your route to Germany: study at a German university or explore the Opportunity Card for skilled workers. Check your fit, understand likely costs, and see what happens next.",
-      );
     setResume(hasResumableProgress());
   }, []);
 

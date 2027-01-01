@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  useSeo,
+  buildOpportunityCardJsonLd,
+  buildBreadcrumbJsonLd,
+} from "../utils/seo";
+import {
   CheckCircle,
   Briefcase,
   GraduationCap,
@@ -64,16 +69,32 @@ export default function OpportunityCard() {
   const navigate = useNavigate();
   const toast = useToast();
 
+  useSeo({
+    title: "German Opportunity Card (Chancenkarte) 6-Point Calculator & Career Visa | Move2Deutschland",
+    description:
+      "Check your eligibility for Germany's Opportunity Card (Chancenkarte) under §§ 20a & 20b AufenthG. Interactive self-check covering the Direct Skilled Worker route and 6-point career relocation rubric for applicants from Nigeria and Africa.",
+    path: "/opportunity-card",
+    keywords: [
+      "Opportunity Card Germany",
+      "Chancenkarte 6 point calculator",
+      "work in Germany from Nigeria",
+      "career in Europe from Africa",
+      "skilled worker visa Germany",
+      "§§ 20a 20b AufenthG",
+      "anabin degree recognition",
+      "Move2Deutschland",
+    ],
+    jsonLd: [
+      ...buildOpportunityCardJsonLd(),
+      buildBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Opportunity Card", path: "/opportunity-card" },
+      ]),
+    ],
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = "Opportunity Card (Chancenkarte) Self-Check | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Check if you qualify for Germany's Opportunity Card (Chancenkarte) under the official 6-point system (§§ 20a & 20b AufenthG).",
-      );
-    }
 
     let mounted = true;
     const syncUser = async (rawUser: any) => {
@@ -676,19 +697,17 @@ export default function OpportunityCard() {
                             type="button"
                             aria-pressed={answers.qualificationType === opt.value}
                             onClick={() => updateAnswer("qualificationType", opt.value)}
-                            className={`w-full min-h-11 text-left p-4 rounded-xl border transition-all cursor-pointer ${
-                              answers.qualificationType === opt.value
-                                ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
-                                : "bg-white border-slate-200 text-slate-800 hover:bg-slate-50"
-                            }`}
+                            className={`w-full min-h-11 text-left p-4 rounded-xl border transition-all cursor-pointer ${answers.qualificationType === opt.value
+                              ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                              : "bg-white border-slate-200 text-slate-800 hover:bg-slate-50"
+                              }`}
                           >
                             <span className="block text-sm font-bold">{opt.title}</span>
                             <span
-                              className={`block text-xs mt-1 ${
-                                answers.qualificationType === opt.value
-                                  ? "text-slate-200"
-                                  : "text-slate-600"
-                              }`}
+                              className={`block text-xs mt-1 ${answers.qualificationType === opt.value
+                                ? "text-slate-200"
+                                : "text-slate-600"
+                                }`}
                             >
                               {opt.sub}
                             </span>
@@ -779,11 +798,10 @@ export default function OpportunityCard() {
                             type="button"
                             aria-pressed={answers.financialReadiness === val}
                             onClick={() => updateAnswer("financialReadiness", val)}
-                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${
-                              answers.financialReadiness === val
-                                ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
-                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
+                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${answers.financialReadiness === val
+                              ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                              }`}
                           >
                             {val === "yes" ? "Yes, I can" : "Not yet"}
                           </button>
@@ -823,11 +841,10 @@ export default function OpportunityCard() {
                             type="button"
                             aria-pressed={answers.partialRecognition === val}
                             onClick={() => updateAnswer("partialRecognition", val)}
-                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${
-                              answers.partialRecognition === val
-                                ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
-                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
+                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${answers.partialRecognition === val
+                              ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                              }`}
                           >
                             {val}
                           </button>
@@ -883,11 +900,10 @@ export default function OpportunityCard() {
                             type="button"
                             aria-pressed={answers.age === item.value}
                             onClick={() => updateAnswer("age", item.value)}
-                            className={`min-h-11 py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                              answers.age === item.value
-                                ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
-                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
+                            className={`min-h-11 py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer ${answers.age === item.value
+                              ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                              }`}
                           >
                             {item.label}
                           </button>
@@ -912,11 +928,10 @@ export default function OpportunityCard() {
                             type="button"
                             aria-pressed={answers.shortageOccupation === val}
                             onClick={() => updateAnswer("shortageOccupation", val)}
-                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${
-                              answers.shortageOccupation === val
-                                ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
-                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
+                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${answers.shortageOccupation === val
+                              ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                              }`}
                           >
                             {val}
                           </button>
@@ -940,11 +955,10 @@ export default function OpportunityCard() {
                             type="button"
                             aria-pressed={answers.germanyStay === val}
                             onClick={() => updateAnswer("germanyStay", val)}
-                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${
-                              answers.germanyStay === val
-                                ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
-                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
+                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${answers.germanyStay === val
+                              ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                              }`}
                           >
                             {val}
                           </button>
@@ -964,11 +978,10 @@ export default function OpportunityCard() {
                             type="button"
                             aria-pressed={answers.spouseApplying === val}
                             onClick={() => updateAnswer("spouseApplying", val)}
-                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${
-                              answers.spouseApplying === val
-                                ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
-                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
+                            className={`min-h-11 py-3 px-5 rounded-xl border text-sm font-bold capitalize transition-all cursor-pointer ${answers.spouseApplying === val
+                              ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                              }`}
                           >
                             {val}
                           </button>

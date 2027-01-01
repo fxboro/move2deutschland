@@ -12,6 +12,7 @@ import {
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useSeo, buildBreadcrumbJsonLd } from "../utils/seo";
 
 interface Section {
   id: string;
@@ -36,16 +37,19 @@ const sections: Section[] = [
 export default function PrivacyPolicy() {
   const [activeSection, setActiveSection] = useState("introduction");
 
+  useSeo({
+    title: "Privacy Policy | Move2Deutschland",
+    description:
+      "How Move2Deutschland (operating under Buytripsnow OÜ) collects, secures, and handles candidate personal data and uploaded documents.",
+    path: "/privacy",
+    jsonLd: buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Privacy Policy", path: "/privacy" },
+    ]),
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = "Privacy Policy | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Privacy Policy and data security guidelines for using the Move2Deutschland portal.",
-      );
-    }
 
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 200;
@@ -147,20 +151,18 @@ export default function PrivacyPolicy() {
                   <li key={section.id}>
                     <button
                       onClick={() => scrollToSection(section.id)}
-                      className={`w-full text-left py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-between group cursor-pointer ${
-                        activeSection === section.id
-                          ? "bg-gold/10 text-prussian-blue font-bold border-l-4 border-gold pl-2"
-                          : "text-slate-650 hover:bg-slate-50 hover:text-prussian-blue "
-                      }`}
+                      className={`w-full text-left py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-between group cursor-pointer ${activeSection === section.id
+                        ? "bg-gold/10 text-prussian-blue font-bold border-l-4 border-gold pl-2"
+                        : "text-slate-650 hover:bg-slate-50 hover:text-prussian-blue "
+                        }`}
                     >
                       <span className="truncate">{section.title}</span>
                       <ChevronRight
                         size={14}
-                        className={`transition-transform duration-200 ${
-                          activeSection === section.id
-                            ? "text-prussian-blue translate-x-0.5"
-                            : "text-slate-350 opacity-0 group-hover:opacity-100"
-                        }`}
+                        className={`transition-transform duration-200 ${activeSection === section.id
+                          ? "text-prussian-blue translate-x-0.5"
+                          : "text-slate-350 opacity-0 group-hover:opacity-100"
+                          }`}
                       />
                     </button>
                   </li>

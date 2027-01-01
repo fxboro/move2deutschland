@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase, toAppUser, getSignedDocumentUrl } from "../lib/supabase";
 import { useNavigate, Link } from "react-router-dom";
+import { useSeo } from "../utils/seo";
 import Logo from "../components/Logo";
 import { checkIsAdmin, clearRoleCache, getUserRole, AdminRole, hasPermission } from "../utils/auth";
 import { formatOpportunityCardBadge } from "../utils/opportunityCard";
@@ -74,7 +75,7 @@ export default function Admin() {
   >("applicants");
   const [archivedFilter, setArchivedFilter] = useState<"active" | "archived">("active");
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
-  
+
   // Modals state
   const [notesModal, setNotesModal] = useState<{
     isOpen: boolean;
@@ -151,16 +152,15 @@ export default function Admin() {
     }
   };
 
-  useEffect(() => {
-    document.title = "Admin Control Panel | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Move2Deutschland Administration Panel for real-time candidate pipeline management, document verification, and user management.",
-      );
-    }
+  useSeo({
+    title: "Admin Control Panel | Move2Deutschland",
+    description:
+      "Move2Deutschland Administration Panel for real-time candidate pipeline management, document verification, and user management.",
+    path: "/admin",
+    noindex: true,
+  });
 
+  useEffect(() => {
     let isMounted = true;
     const unsubscribers: Array<() => void> = [];
 
@@ -781,11 +781,10 @@ export default function Admin() {
           <nav className="space-y-1.5">
             <button
               onClick={() => setActiveTab("applicants")}
-              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${
-                activeTab === "applicants"
+              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "applicants"
                   ? "bg-gold text-prussian-blue font-bold shadow-md"
                   : "text-slate-300 hover:bg-white/5"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3">
                 <Users size={18} />
@@ -798,11 +797,10 @@ export default function Admin() {
 
             <button
               onClick={() => setActiveTab("applications")}
-              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${
-                activeTab === "applications"
+              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "applications"
                   ? "bg-gold text-prussian-blue font-bold shadow-md"
                   : "text-slate-300 hover:bg-white/5"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3">
                 <FileText size={18} />
@@ -815,11 +813,10 @@ export default function Admin() {
 
             <button
               onClick={() => setActiveTab("inquiries")}
-              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${
-                activeTab === "inquiries"
+              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "inquiries"
                   ? "bg-gold text-prussian-blue font-bold shadow-md"
                   : "text-slate-300 hover:bg-white/5"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3">
                 <MessageSquare size={18} />
@@ -839,11 +836,10 @@ export default function Admin() {
             {(userRole === "super_admin" || userRole === "counselor") && (
               <button
                 onClick={() => setActiveTab("newsletter")}
-                className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${
-                  activeTab === "newsletter"
+                className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "newsletter"
                     ? "bg-gold text-prussian-blue font-bold shadow-md"
                     : "text-slate-300 hover:bg-white/5"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <Mail size={18} />
@@ -857,11 +853,10 @@ export default function Admin() {
 
             <button
               onClick={() => setActiveTab("testimonials")}
-              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${
-                activeTab === "testimonials"
+              className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "testimonials"
                   ? "bg-gold text-prussian-blue font-bold shadow-md"
                   : "text-slate-300 hover:bg-white/5"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3">
                 <Star size={18} />
@@ -875,11 +870,10 @@ export default function Admin() {
             {userRole === "super_admin" && (
               <button
                 onClick={() => setActiveTab("staff")}
-                className={`flex items-center gap-3 w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${
-                  activeTab === "staff"
+                className={`flex items-center gap-3 w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "staff"
                     ? "bg-gold text-prussian-blue font-bold shadow-md"
                     : "text-slate-300 hover:bg-white/5"
-                }`}
+                  }`}
               >
                 <ShieldCheck size={18} />
                 <span>Staff & Roles</span>
@@ -888,11 +882,10 @@ export default function Admin() {
 
             <button
               onClick={() => setActiveTab("overview")}
-              className={`flex items-center gap-3 w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${
-                activeTab === "overview"
+              className={`flex items-center gap-3 w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "overview"
                   ? "bg-gold text-prussian-blue font-bold shadow-md"
                   : "text-slate-300 hover:bg-white/5"
-              }`}
+                }`}
             >
               <LayoutDashboard size={18} />
               <span>Overview Stats</span>

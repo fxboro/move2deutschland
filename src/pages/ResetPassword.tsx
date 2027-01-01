@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { useSeo } from "../utils/seo";
 import Logo from "../components/Logo";
 
 export default function ResetPassword() {
@@ -30,16 +31,15 @@ export default function ResetPassword() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  useEffect(() => {
-    document.title = "Reset Password | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Choose a new password for your Move2Deutschland relocation application account.",
-      );
-    }
+  useSeo({
+    title: "Reset Password | Move2Deutschland",
+    description:
+      "Choose a new password for your Move2Deutschland relocation application account.",
+    path: "/reset-password",
+    noindex: true,
+  });
 
+  useEffect(() => {
     let mounted = true;
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
@@ -253,13 +253,12 @@ export default function ResetPassword() {
                     <div className="flex justify-between items-center text-xs">
                       <span className="text-slate-500">Password Strength:</span>
                       <span
-                        className={`font-extrabold ${
-                          getPasswordStrength(password).score <= 1
-                            ? "text-red-600"
-                            : getPasswordStrength(password).score <= 3
-                              ? "text-amber-700"
-                              : "text-emerald-700"
-                        }`}
+                        className={`font-extrabold ${getPasswordStrength(password).score <= 1
+                          ? "text-red-600"
+                          : getPasswordStrength(password).score <= 3
+                            ? "text-amber-700"
+                            : "text-emerald-700"
+                          }`}
                       >
                         {getPasswordStrength(password).label}
                       </span>

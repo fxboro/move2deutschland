@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { motion } from "motion/react";
 import { Link, useNavigate } from "react-router-dom";
+import { useSeo } from "../utils/seo";
 import Logo from "../components/Logo";
 import {
   CheckCircle2,
@@ -281,16 +282,15 @@ export default function Dashboard() {
     }
   };
 
-  useEffect(() => {
-    document.title = "Candidate Dashboard | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Track your admission applications, verify document status, and get resources to relocate to Germany on your candidate dashboard.",
-      );
-    }
+  useSeo({
+    title: "Candidate Dashboard | Move2Deutschland",
+    description:
+      "Track your admission applications, verify document status, and view your Opportunity Card score on your private Move2Deutschland candidate dashboard.",
+    path: "/dashboard",
+    noindex: true,
+  });
 
+  useEffect(() => {
     let mounted = true;
     let profileChannel: ReturnType<typeof supabase.channel> | null = null;
 
@@ -427,8 +427,8 @@ export default function Dashboard() {
           ["High", "Sponsor"].includes(editProfileData.financialReadiness) &&
           (editProfileData.highSchoolExam
             ? editProfileData.subjects.filter((s) =>
-                ["A1", "B2", "B3"].includes(s.grade),
-              ).length >= 5
+              ["A1", "B2", "B3"].includes(s.grade),
+            ).length >= 5
             : parseFloat(editProfileData.cgpa) >= 3.5),
       };
 
@@ -860,22 +860,20 @@ export default function Dashboard() {
           <nav className="space-y-2">
             <button
               onClick={() => setActiveTab("application")}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors cursor-pointer ${
-                activeTab === "application"
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors cursor-pointer ${activeTab === "application"
                   ? "bg-white/10 text-white"
                   : "text-slate-300 hover:bg-white/5"
-              }`}
+                }`}
             >
               <User size={20} />
               My Application
             </button>
             <button
               onClick={() => setActiveTab("resources")}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors cursor-pointer ${
-                activeTab === "resources"
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors cursor-pointer ${activeTab === "resources"
                   ? "bg-white/10 text-white"
                   : "text-slate-300 hover:bg-white/5"
-              }`}
+                }`}
             >
               <BookOpen size={20} />
               Resources
@@ -1066,13 +1064,12 @@ export default function Dashboard() {
                   disabled={
                     !isReadyToSubmit || isSubmitting || isAlreadySubmitted
                   }
-                  className={`flex items-center gap-2 font-bold py-3 px-6 rounded-xl transition-all ${
-                    isAlreadySubmitted
+                  className={`flex items-center gap-2 font-bold py-3 px-6 rounded-xl transition-all ${isAlreadySubmitted
                       ? "bg-green-100 text-green-700 border border-green-200 cursor-default"
                       : isReadyToSubmit
                         ? "bg-gold text-prussian-blue hover:bg-yellow-400 cursor-pointer shadow-md shadow-gold/20"
                         : "bg-slate-200 text-slate-400 cursor-not-allowed opacity-60"
-                  }`}
+                    }`}
                 >
                   {isSubmitting ? (
                     "Submitting..."
@@ -1129,13 +1126,12 @@ export default function Dashboard() {
                       className="flex md:flex-col items-center md:text-center gap-4 md:gap-3"
                     >
                       <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-4 border-slate-50 shadow-sm transition-colors ${
-                          step.status === "completed"
+                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-4 border-slate-50 shadow-sm transition-colors ${step.status === "completed"
                             ? "bg-green-500 text-white"
                             : step.status === "current"
                               ? "bg-gold text-prussian-blue"
                               : "bg-slate-100 text-slate-400"
-                        }`}
+                          }`}
                       >
                         {step.status === "completed" ? (
                           <CheckCircle2 size={20} />
@@ -1147,11 +1143,10 @@ export default function Dashboard() {
                       </div>
                       <div>
                         <p
-                          className={`font-bold text-sm md:text-base ${
-                            step.status === "upcoming"
+                          className={`font-bold text-sm md:text-base ${step.status === "upcoming"
                               ? "text-slate-400 "
                               : "text-prussian-blue "
-                          }`}
+                            }`}
                         >
                           {step.title}
                         </p>
@@ -1217,7 +1212,7 @@ export default function Dashboard() {
                           </p>
                           <p className="text-[11px] text-slate-500 mt-1 font-bold uppercase tracking-wider">
                             {opportunityCardData.pathway === "direct_skilled_worker" ||
-                            opportunityCardData.reason === "fully_recognized"
+                              opportunityCardData.reason === "fully_recognized"
                               ? "Direct Route"
                               : "Points / Min 6"}
                           </p>
@@ -1436,13 +1431,12 @@ export default function Dashboard() {
                             onDragOver={(e) => handleDragOver(e, docItem.id)}
                             onDragLeave={handleDragLeave}
                             onDrop={(e) => handleDrop(e, docItem.id)}
-                            className={`rounded-2xl p-5 shadow-sm border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all hover:shadow-md relative overflow-hidden ${
-                              dragActiveId === docItem.id
+                            className={`rounded-2xl p-5 shadow-sm border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all hover:shadow-md relative overflow-hidden ${dragActiveId === docItem.id
                                 ? "border-gold border-dashed bg-gold/5 scale-[1.01] "
                                 : status === "action_required"
                                   ? "bg-rose-50/30 border-rose-200 "
                                   : "bg-white border-slate-100 "
-                            }`}
+                              }`}
                           >
                             {isUploading && (
                               <div className="absolute bottom-0 left-0 w-full h-1.5 bg-slate-100 z-20">
@@ -1483,15 +1477,14 @@ export default function Dashboard() {
                             <button
                               onClick={() => handleUploadClick(docItem.id)}
                               disabled={status === "verified" || isUploading}
-                              className={`w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-colors relative z-10 cursor-pointer ${
-                                status === "verified"
+                              className={`w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-colors relative z-10 cursor-pointer ${status === "verified"
                                   ? "bg-slate-50 text-slate-400 cursor-not-allowed"
                                   : isUploading
                                     ? "bg-blue-50 text-prussian-blue cursor-wait"
                                     : status === "action_required"
                                       ? "bg-rose-600 text-white hover:bg-rose-700 shadow-sm"
                                       : "bg-prussian-blue text-white hover:bg-prussian-blue/90 "
-                              }`}
+                                }`}
                             >
                               {status === "verified" ? (
                                 "Uploaded"
@@ -1534,13 +1527,12 @@ export default function Dashboard() {
                     disabled={
                       !isReadyToSubmit || isSubmitting || isAlreadySubmitted
                     }
-                    className={`w-full flex items-center justify-center gap-2 font-bold py-3.5 px-6 rounded-xl transition-colors shadow-md ${
-                      isAlreadySubmitted
+                    className={`w-full flex items-center justify-center gap-2 font-bold py-3.5 px-6 rounded-xl transition-colors shadow-md ${isAlreadySubmitted
                         ? "bg-green-100 text-green-700 border border-green-200 cursor-default"
                         : isReadyToSubmit
                           ? "bg-gold text-prussian-blue hover:bg-yellow-400 shadow-gold/20 cursor-pointer"
                           : "bg-slate-200 text-slate-400 cursor-not-allowed opacity-60"
-                    }`}
+                      }`}
                   >
                     {isSubmitting ? (
                       "Submitting..."
@@ -1887,22 +1879,20 @@ export default function Dashboard() {
       <div className="md:hidden fixed bottom-0 left-0 right-0 bg-prussian-blue/95 border-t border-white/10 text-white py-2 px-6 flex justify-around items-center z-40 shadow-2xl backdrop-blur-lg">
         <button
           onClick={() => setActiveTab("application")}
-          className={`flex flex-col items-center gap-1 text-[10px] font-bold cursor-pointer transition-colors duration-200 ${
-            activeTab === "application"
+          className={`flex flex-col items-center gap-1 text-[10px] font-bold cursor-pointer transition-colors duration-200 ${activeTab === "application"
               ? "text-gold"
               : "text-slate-400 hover:text-slate-200"
-          }`}
+            }`}
         >
           <User size={20} />
           <span>Application</span>
         </button>
         <button
           onClick={() => setActiveTab("resources")}
-          className={`flex flex-col items-center gap-1 text-[10px] font-bold cursor-pointer transition-colors duration-200 ${
-            activeTab === "resources"
+          className={`flex flex-col items-center gap-1 text-[10px] font-bold cursor-pointer transition-colors duration-200 ${activeTab === "resources"
               ? "text-gold"
               : "text-slate-400 hover:text-slate-200"
-          }`}
+            }`}
         >
           <BookOpen size={20} />
           <span>Resources</span>

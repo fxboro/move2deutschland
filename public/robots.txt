@@ -1,0 +1,151 @@
+# Move2Deutschland robots.txt
+# Search engines and AI/LLM search & retrieval agents are welcome on public pages.
+# Machine-readable AI agent index: https://move2deutschland.com/llms.txt
+# Complete AI knowledge base: https://move2deutschland.com/llms-full.txt
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: Claude-User
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: GrokBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: xAI-Grok
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: DeepSeekBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /auth
+Disallow: /verify-email
+Disallow: /reset-password
+
+Sitemap: https://move2deutschland.com/sitemap.xml
+

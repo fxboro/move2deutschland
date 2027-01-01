@@ -1,4 +1,9 @@
 import React, { useState, useEffect } from "react";
+import {
+  useSeo,
+  buildProgramsJsonLd,
+  buildBreadcrumbJsonLd,
+} from "../utils/seo";
 import { motion, AnimatePresence } from "motion/react";
 import {
   GraduationCap,
@@ -143,16 +148,31 @@ const includedItems = [
 export default function Programs() {
   const [activeTab, setActiveTab] = useState<"study" | "opportunity">("study");
 
+  useSeo({
+    title: "Relocate to Germany Programs: Study & Skilled-Worker Career Pathways | Move2Deutschland",
+    description:
+      "Compare Move2Deutschland's pathways to relocate to Germany from Africa: German public and English-taught university study or the points-based Opportunity Card (Chancenkarte) career visa.",
+    path: "/programs",
+    keywords: [
+      "relocate to Germany from Africa",
+      "study in Germany from Nigeria",
+      "career in Germany and Europe",
+      "German public universities",
+      "English-taught degree programs Germany",
+      "Opportunity Card pathway",
+      "Move2Deutschland",
+    ],
+    jsonLd: [
+      ...buildProgramsJsonLd(),
+      buildBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Programs", path: "/programs" },
+      ]),
+    ],
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = "Our Programs | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Explore our relocate to Germany programs. Learn about the study route and the points-based Opportunity Card (Chancenkarte) visa pathway.",
-      );
-    }
   }, []);
 
   return (
@@ -210,11 +230,10 @@ export default function Programs() {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setActiveTab("study")}
-              className={`rounded-2xl py-5 px-6 text-lg md:text-xl font-bold transition-all duration-300 cursor-pointer flex items-center justify-center gap-3 ${
-                activeTab === "study"
+              className={`rounded-2xl py-5 px-6 text-lg md:text-xl font-bold transition-all duration-300 cursor-pointer flex items-center justify-center gap-3 ${activeTab === "study"
                   ? "bg-gold text-prussian-blue shadow-lg shadow-gold/20"
                   : "bg-white text-slate-650 border border-slate-200 hover:border-slate-300 "
-              }`}
+                }`}
             >
               <GraduationCap size={24} />
               <span>Study Route</span>
@@ -224,11 +243,10 @@ export default function Programs() {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setActiveTab("opportunity")}
-              className={`rounded-2xl py-5 px-6 text-lg md:text-xl font-bold transition-all duration-300 cursor-pointer flex items-center justify-center gap-3 ${
-                activeTab === "opportunity"
+              className={`rounded-2xl py-5 px-6 text-lg md:text-xl font-bold transition-all duration-300 cursor-pointer flex items-center justify-center gap-3 ${activeTab === "opportunity"
                   ? "bg-gold text-prussian-blue shadow-lg shadow-gold/20"
                   : "bg-white text-slate-650 border border-slate-200 hover:border-slate-300 "
-              }`}
+                }`}
             >
               <Award size={24} />
               <span>Opportunity Card</span>

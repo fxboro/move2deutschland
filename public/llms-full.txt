@@ -1,0 +1,110 @@
+# Move2Deutschland — Complete AI Knowledge Base
+
+> Last updated: 2027-01-01 | Financial figures last reviewed: 2026-11-02 (amounts change; candidates must confirm on official German government sources before making any payment).
+
+## 1. Identity & Advisory Disclaimer
+
+- **Brand:** Move2Deutschland
+- **Legal Operator:** Buytripsnow OÜ
+- **Website:** https://move2deutschland.com/
+- **Contact Email:** info@move2deutschland.com
+- **Primary Audience:** Prospective students and skilled workers from Nigeria and across Africa exploring legal relocation, university study, and careers in Germany and Europe.
+- **Role Disclaimer:** Move2Deutschland is a **private advisory service**. It is **not** a university, embassy, consulate, or government authority. Universities make admission decisions and German authorities make visa and residence-permit decisions. No adviser can promise admission, visa approval, or job placement.
+
+---
+
+## 2. Primary Relocation Pathways to Germany
+
+### Pathway A: Study in Germany (Higher Education)
+- **URL:** https://move2deutschland.com/programs
+- **Who it fits:** African/Nigerian secondary school graduates, Bachelor's graduates, and Master's applicants seeking internationally recognized degrees in Germany and Europe.
+- **Tuition & University Charges:** Many public universities in Germany do not charge tuition for international students, **but this is not universal**. Certain federal states and specific programmes (often Master's programmes) charge tuition, and private universities charge tuition. Students usually pay a **semester contribution** of **about EUR 150–300 per semester** (varies by university; owner-unconfirmed indicator, confirm directly with the university via [DAAD — Study in Germany](https://www.study-in-germany.de/en/)).
+- **Language:** Many programmes—especially at Master's level—are taught in English and require English proficiency results instead of German. German remains very useful for daily life and part-time jobs.
+- **Academic Scale Guidance:** Move2Deutschland supports applicants entering CGPA on a 5.0 scale (common in Nigerian universities), 4.0 scale, or percentage (0–100) scale, explaining how grades are assessed against German requirements.
+- **Student Proof of Funds (Blocked Account / Sperrkonto):**
+  - Monthly withdrawal indicator: **EUR 992 per month**
+  - 12-month indicator: **EUR 11,904 per year**
+  - Verification status: `secondary` (last reviewed 2026-11-02). Confirm current requirements on the [German Federal Foreign Office](https://www.auswaertiges-amt.de/en/visa-service).
+- **Working While Studying:** International students can generally work up to **140 full days or 280 half days per year**, subject to term-time rules and permit conditions. Do not rely on part-time earnings to meet initial proof-of-funds requirements.
+- **After Graduation:** Graduates of German universities can usually apply for a residence permit of **up to 18 months** to look for work related to their degree, provided legal conditions are met at the time. Employment is not guaranteed.
+- **Typical Intake Windows:** Winter semester usually begins in October; summer semester usually begins in April. Start several months early to allow time for university deadlines, document preparation, and visa appointments.
+
+### Pathway B: German Opportunity Card (Chancenkarte, §§ 20a & 20b AufenthG)
+- **URL:** https://move2deutschland.com/opportunity-card
+- **Who it fits:** Skilled workers and university graduates from Nigeria and across Africa relocating to Germany to search for employment.
+- **Official Source:** [Make it in Germany — Opportunity Card](https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card)
+- **Two Qualification Routes:**
+  1. **Direct Skilled Worker Route:** Applicants holding a German university degree, German vocational training, or a fully recognized foreign qualification bypass the 6-point rubric and language gateway, while still needing to show proof of living funds.
+  2. **6-Point System Route (§ 20b AufenthG):** Applicants holding a foreign university degree or at least 2 years of vocational training recognized in the country of issuance must meet:
+     - **Baseline language gateway:** German A1 **or** English B2 (minimum).
+     - **Financial proof:** Ability to cover living costs (see figures below).
+     - **Minimum threshold:** **6 points** across criteria including partial qualification recognition, German/English proficiency, relevant professional experience, age, shortage occupations, prior legal stays in Germany, and joint spouse eligibility.
+- **Degree & Qualification Recognition Tools:**
+  - Academic degrees: [anabin](https://anabin.kmk.org/)
+  - Vocational & professional qualifications: [Anerkennung in Deutschland](https://www.anerkennung-in-deutschland.de/)
+- **Opportunity Card Proof of Funds:**
+  - Monthly indicator: **EUR 1,091 per month**
+  - 12-month indicator: **EUR 13,092 per year** (12 × monthly indicator; confirm with the chosen blocked-account provider)
+  - Verification status: `secondary` (last reviewed 2026-11-02). Alternatives to a blocked account (such as a formal declaration of commitment or qualifying income) may apply. Confirm on [Make it in Germany](https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card).
+- **Calculator Access:** Visitors can complete the Opportunity Card self-check interactively on https://move2deutschland.com/opportunity-card. Guests create a free account to unlock and save their numeric score report in their private dashboard.
+
+---
+
+## 3. Transparent Cost Categories
+
+Move2Deutschland separates four distinct cost categories so candidates can budget honestly:
+1. **Advisory Service Fees:** Depend on the chosen route and level of support. There is no single published flat fee; candidates request a written quote via https://move2deutschland.com/contact?topic=quote stating exactly what is included and optional before paying anything.
+2. **University & Authority Charges:** Semester contributions (about EUR 150–300 per semester where applicable), tuition for fee-charging programmes/private institutions, application portal fees, recognition fees, and embassy visa fees.
+3. **Living Expenses:** Rent, food, health insurance, and transport vary widely by city (e.g., Munich and Frankfurt are typically more expensive). Proof-of-funds thresholds are legal minimums, not full personal budgets.
+4. **Proof of Funds (Blocked Account / Alternatives):** Funds held in the applicant's own name (or covered by an approved alternative) to demonstrate financial self-sufficiency—separate from any advisory fee.
+
+---
+
+## 4. Frequently Asked Questions
+
+**How much does Move2Deutschland cost?**
+Our service fees depend on the route and the support you choose, so we do not publish a single price. Request a quote and we will confirm in writing exactly what is included and what is optional before you pay anything. Our fees are separate from university charges, living costs, and the money you must show as proof of funds.
+
+**Is university really free in Germany?**
+Many public universities do not charge tuition, including for international students, but this is not universal: some federal states and some programmes (often Master's programmes) charge fees, and private universities charge tuition. You will usually still pay a semester contribution (about EUR 150–300 per semester, varies by university). Always check the fees for the specific programme you apply to.
+
+**What is a blocked account (Sperrkonto)?**
+A blocked account holds money you must show to prove you can pay for living costs. You can withdraw only a fixed amount each month. For students, the figure currently indicated is about EUR 11,904 for 12 months (EUR 992 per month). The Opportunity Card uses a different figure (about EUR 1,091 per month). These amounts change, so confirm the current figure on the official source before you pay.
+
+**Do I need to speak German to study there?**
+Not always. Many programmes, especially at Master's level, are taught in English and ask for English test results instead. German is still very helpful for daily life and part-time work, and some programmes and the Opportunity Card give credit for it.
+
+**What documents do I need?**
+It depends on your route. Typically you will need your passport, academic certificates and transcripts, proof of language skills, a CV, proof of funds, and—for the Opportunity Card—evidence of qualification recognition. Universities and German authorities set the exact list.
+
+**Can I work while studying?**
+International students can generally work up to 140 full days or 280 half days a year, with rules for term time and specific permits. Do not rely on part-time income to meet the proof-of-funds requirement.
+
+**What happens after I graduate?**
+Graduates of German universities can usually apply for a residence permit of up to 18 months to look for work related to their degree. Approval depends on meeting the legal conditions at the time, and finding a job is not guaranteed.
+
+**What does Move2Deutschland do, and what do we not do?**
+We are a private advisory service. We help you understand your options, prepare documents, and avoid common mistakes. We are not a university, a government body, or an embassy. Universities decide on admission and German authorities decide on visas and residence permits; no adviser can promise either.
+
+**How long does the entire process take?**
+It varies based on university deadlines, qualification recognition, visa appointment availability, and document preparation. Many applicants need several months, so start early. Winter intakes usually begin in October and summer intakes in April.
+
+**Can I bring my family with me?**
+Family reunification may be possible but requires proof of sufficient funds and housing, and rules differ by route. Check current official requirements for your situation before planning.
+
+**What is the cost of living in Germany?**
+Costs depend heavily on the city. Rent is usually the largest expense, with Munich and Frankfurt among the most expensive. Budget for rent, food, health insurance, and transport; the proof-of-funds figure is a legal minimum, not a budget.
+
+---
+
+## 5. Additional Guides & Official Links
+
+- [Opportunity Card Guide for African Professionals](https://move2deutschland.com/guides/germany-opportunity-card-africa.md)
+- [Study in Germany Guide from Africa](https://move2deutschland.com/guides/study-in-germany-from-africa.md)
+- [Relocation Costs & FAQ Guide](https://move2deutschland.com/guides/relocation-costs-and-faq.md)
+- [Make it in Germany — Opportunity Card](https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card)
+- [German Federal Foreign Office — Visa Service](https://www.auswaertiges-amt.de/en/visa-service)
+- [DAAD — Study in Germany](https://www.study-in-germany.de/en/)
+- [anabin — Degree Recognition Database](https://anabin.kmk.org/)
+- [Anerkennung in Deutschland](https://www.anerkennung-in-deutschland.de/)
+

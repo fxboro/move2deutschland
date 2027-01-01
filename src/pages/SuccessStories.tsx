@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useSeo, buildBreadcrumbJsonLd, SITE_URL } from "../utils/seo";
 
 interface Story {
   id: number;
@@ -225,9 +226,8 @@ function StoryCard({
           <span>Class of {story.year}</span>
           <span className="mx-1">·</span>
           <span
-            className={`text-xs font-semibold uppercase tracking-wide ${
-              story.category === "study" ? "text-info" : "text-success"
-            }`}
+            className={`text-xs font-semibold uppercase tracking-wide ${story.category === "study" ? "text-info" : "text-success"
+              }`}
           >
             {story.category === "study" ? "Study Route" : "Opportunity Card"}
           </span>
@@ -251,16 +251,35 @@ function StoryCard({
 export default function SuccessStories() {
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
 
+  useSeo({
+    title: "Germany Relocation & Career Stories from Africa | Move2Deutschland",
+    description:
+      "Explore relocation journeys from Nigerian and African students and professionals pursuing university degrees and careers in Germany via study and Opportunity Card pathways.",
+    path: "/success-stories",
+    keywords: [
+      "Nigeria to Germany stories",
+      "African students in Germany",
+      "career in Germany stories",
+      "Opportunity Card experiences Africa",
+      "Move2Deutschland",
+    ],
+    jsonLd: [
+      {
+        "@type": "CollectionPage",
+        "@id": `${SITE_URL}/success-stories#page`,
+        url: `${SITE_URL}/success-stories`,
+        name: "Germany Relocation & Career Stories from Africa",
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+      },
+      buildBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Success Stories", path: "/success-stories" },
+      ]),
+    ],
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = "Success Stories | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Read real success stories of Nigerian students and professionals who successfully relocated to Germany using Move2Deutschland.",
-      );
-    }
   }, []);
 
   const filteredStories = stories.filter((story) => {
@@ -316,11 +335,10 @@ export default function SuccessStories() {
               <button
                 key={filter}
                 onClick={() => setActiveFilter(filter)}
-                className={`py-2 px-5 rounded-full text-sm font-semibold transition-all duration-300 ${
-                  activeFilter === filter
-                    ? "bg-gold text-prussian-blue shadow-md scale-105"
-                    : "bg-white border border-slate-200 text-slate-600 hover:border-gold hover:text-prussian-blue "
-                }`}
+                className={`py-2 px-5 rounded-full text-sm font-semibold transition-all duration-300 ${activeFilter === filter
+                  ? "bg-gold text-prussian-blue shadow-md scale-105"
+                  : "bg-white border border-slate-200 text-slate-600 hover:border-gold hover:text-prussian-blue "
+                  }`}
               >
                 {filter}
               </button>

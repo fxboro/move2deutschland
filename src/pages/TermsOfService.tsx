@@ -12,6 +12,7 @@ import {
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useSeo, buildBreadcrumbJsonLd } from "../utils/seo";
 
 interface Section {
   id: string;
@@ -36,16 +37,19 @@ const sections: Section[] = [
 export default function TermsOfService() {
   const [activeSection, setActiveSection] = useState("introduction");
 
+  useSeo({
+    title: "Terms of Service | Move2Deutschland",
+    description:
+      "Terms of Service governing use of the Move2Deutschland relocation advisory portal operated by Buytripsnow OÜ.",
+    path: "/terms",
+    jsonLd: buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Terms of Service", path: "/terms" },
+    ]),
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = "Terms of Service | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Terms of Service and legal agreements for using the Move2Deutschland portal and relocation consulting services.",
-      );
-    }
 
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 200;

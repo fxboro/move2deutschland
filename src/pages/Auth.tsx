@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useSeo } from "../utils/seo";
 import {
   ArrowLeft,
   Mail,
@@ -200,22 +201,17 @@ export default function Auth() {
     };
   }, [navigate, postAuthPath]);
 
-  useEffect(() => {
-    if (isForgotPassword) {
-      document.title = "Reset Password | Move2Deutschland";
-    } else {
-      document.title = isLogin
+  useSeo({
+    title: isForgotPassword
+      ? "Reset Password | Move2Deutschland"
+      : isLogin
         ? "Sign In | Move2Deutschland"
-        : "Create Account | Move2Deutschland";
-    }
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Access the Move2Deutschland portal to complete your relocation application and track document status.",
-      );
-    }
-  }, [isLogin, isForgotPassword]);
+        : "Create Account | Move2Deutschland",
+    description:
+      "Access the Move2Deutschland portal to complete your relocation application and track document status.",
+    path: "/auth",
+    noindex: true,
+  });
 
   const switchMode = (nextIsLogin: boolean) => {
     setIsForgotPassword(false);

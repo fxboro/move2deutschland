@@ -13,6 +13,7 @@ import {
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useSeo, buildBreadcrumbJsonLd, SITE_URL } from "../utils/seo";
 
 /* ─── Animated Counter (inline, matches SocialProof pattern) ─── */
 interface CounterProps {
@@ -136,16 +137,35 @@ const fadeUp = {
 
 /* ─── Page Component ─── */
 export default function About() {
+  useSeo({
+    title: "About Move2Deutschland | Germany & Europe Relocation Advisors for Africa",
+    description:
+      "Learn how Move2Deutschland (operating under Buytripsnow OÜ) helps students and skilled workers from Nigeria and across Africa prepare for German university admissions and the Opportunity Card career pathway. Private advisory service, not a university or government authority.",
+    path: "/about",
+    keywords: [
+      "Move2Deutschland",
+      "Germany relocation advisory Africa",
+      "Nigeria to Germany education consultant",
+      "career relocation Germany Europe",
+      "Buytripsnow OÜ",
+    ],
+    jsonLd: [
+      {
+        "@type": "AboutPage",
+        "@id": `${SITE_URL}/about#page`,
+        url: `${SITE_URL}/about`,
+        name: "About Move2Deutschland",
+        about: { "@id": `${SITE_URL}/#organization` },
+      },
+      buildBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "About", path: "/about" },
+      ]),
+    ],
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = "About Us | Move2Deutschland";
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute(
-        "content",
-        "Find out how Move2Deutschland helps Nigerian students and skilled workers relocate to Germany through tuition-free university and Opportunity Card visa programs.",
-      );
-    }
   }, []);
 
   return (
@@ -432,53 +452,53 @@ export default function About() {
 
       {/* ═══════════════════ 5. Company Stats ═══════════════════ */}
       {stats.length > 0 && (
-      <section className="py-20 px-6 md:px-12 bg-slate-900 relative overflow-hidden">
-        {/* Decorative blurs */}
-        <div className="absolute top-0 left-0 w-60 h-60 bg-gold/5 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-80 h-80 bg-prussian-blue/30 rounded-full blur-[120px] pointer-events-none" />
+        <section className="py-20 px-6 md:px-12 bg-slate-900 relative overflow-hidden">
+          {/* Decorative blurs */}
+          <div className="absolute top-0 left-0 w-60 h-60 bg-gold/5 rounded-full blur-[100px] pointer-events-none" />
+          <div className="absolute bottom-0 right-0 w-80 h-80 bg-prussian-blue/30 rounded-full blur-[120px] pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto relative z-10">
-          <motion.div
-            {...fadeUp}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-14"
-          >
-            <h2 className="font-heading text-3xl md:text-4xl font-bold text-white mb-3">
-              Our Impact in Numbers
-            </h2>
-            <p className="text-slate-400 text-base max-w-xl mx-auto">
-              Every number represents a life changed, a barrier broken, and a
-              dream realized.
-            </p>
-          </motion.div>
+          <div className="max-w-7xl mx-auto relative z-10">
+            <motion.div
+              {...fadeUp}
+              transition={{ duration: 0.6 }}
+              className="text-center mb-14"
+            >
+              <h2 className="font-heading text-3xl md:text-4xl font-bold text-white mb-3">
+                Our Impact in Numbers
+              </h2>
+              <p className="text-slate-400 text-base max-w-xl mx-auto">
+                Every number represents a life changed, a barrier broken, and a
+                dream realized.
+              </p>
+            </motion.div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
-            {stats.map((stat, idx) => {
-              const Icon = stat.icon;
-              return (
-                <motion.div
-                  key={stat.label}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: idx * 0.1 }}
-                  className="flex flex-col items-center text-center"
-                >
-                  <div className="w-14 h-14 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
-                    <Icon size={26} className="text-gold" />
-                  </div>
-                  <div className="font-heading font-extrabold text-3xl md:text-4xl text-white mb-2">
-                    <Counter value={stat.value} suffix={stat.suffix} />
-                  </div>
-                  <div className="text-xs md:text-sm text-slate-400 font-semibold tracking-wider uppercase">
-                    {stat.label}
-                  </div>
-                </motion.div>
-              );
-            })}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+              {stats.map((stat, idx) => {
+                const Icon = stat.icon;
+                return (
+                  <motion.div
+                    key={stat.label}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.5, delay: idx * 0.1 }}
+                    className="flex flex-col items-center text-center"
+                  >
+                    <div className="w-14 h-14 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
+                      <Icon size={26} className="text-gold" />
+                    </div>
+                    <div className="font-heading font-extrabold text-3xl md:text-4xl text-white mb-2">
+                      <Counter value={stat.value} suffix={stat.suffix} />
+                    </div>
+                    <div className="text-xs md:text-sm text-slate-400 font-semibold tracking-wider uppercase">
+                      {stat.label}
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       )}
 
       {/* ═══════════════════ 6. CTA Section ═══════════════════ */}
