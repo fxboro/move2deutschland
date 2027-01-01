@@ -117,16 +117,33 @@ export default function Landing() {
             className="m2d-grain absolute inset-0 -z-10 pointer-events-none"
           />
           <div className="container-page pt-36 pb-20 sm:pt-40 sm:pb-24 md:pt-44 md:pb-28">
-            <p className="text-xs sm:text-sm font-medium tracking-wide text-gold-soft/95 mb-5 sm:mb-6">
-              Germany study and work advisory for Nigeria and Africa
+            <p
+              className="hero-entrance inline-flex items-center gap-3 text-xs sm:text-[0.8125rem] font-medium tracking-[0.14em] uppercase text-[#f3dfa0]/95 mb-6 sm:mb-7"
+              style={{ ["--hero-delay" as string]: "40ms" }}
+            >
+              <span className="hero-eyebrow-rule" aria-hidden="true" />
+              <span>Germany Study &amp; Work Advisory</span>
             </p>
-            <h1 id="hero-heading" className="font-heading text-display font-bold max-w-3xl text-white">
-              Know your route to Germany before you spend a euro.
+            <h1
+              id="hero-heading"
+              className="hero-entrance hero-headline font-heading max-w-[15ch] text-[#fcfbf7]"
+              style={{ ["--hero-delay" as string]: "110ms" }}
+            >
+              <span className="block">Know your route to Germany</span>
+              <em className="hero-headline-italic block mt-1 sm:mt-1.5">
+                before you spend a euro.
+              </em>
             </h1>
-            <p className="mt-5 sm:mt-6 text-[1rem] sm:text-lg leading-relaxed text-slate-200 max-w-[38ch] sm:max-w-[52ch] prose-pretty">
+            <p
+              className="hero-entrance mt-6 sm:mt-7 text-[1.02rem] sm:text-[1.15rem] leading-[1.6] text-slate-100/90 max-w-[38ch] sm:max-w-[48ch] prose-pretty"
+              style={{ ["--hero-delay" as string]: "180ms" }}
+            >
               Compare university study and the Opportunity Card for your background, with separate cost breakdowns and clear next steps.
             </p>
-            <div className="mt-8 sm:mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div
+              className="hero-entrance mt-8 sm:mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
+              style={{ ["--hero-delay" as string]: "250ms" }}
+            >
               <a
                 href="#find-route"
                 onClick={goTo("find-route")}

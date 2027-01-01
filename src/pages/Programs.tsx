@@ -176,29 +176,101 @@ export default function Programs() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 transition-colors duration-300">
+    <div className="min-h-screen bg-[#f7f6f2] font-sans text-[#0b1f33] transition-colors duration-300">
+      <div className="m2d-scroll-progress" aria-hidden="true" />
       <Navbar isAlwaysSolid />
 
       {/* ── Hero Banner ── */}
-      <section className="relative overflow-hidden bg-[#071a2b] text-white pt-36 pb-20 sm:pt-40 sm:pb-24">
-        <div aria-hidden="true" className="m2d-grain absolute inset-0 pointer-events-none" />
-        <div className="container-page relative z-10">
-          <div className="max-w-3xl">
-            <p className="text-xs sm:text-sm font-medium text-gold-soft/95 mb-4">
-              Study and skilled-worker routes
-            </p>
-            <h1 className="font-heading text-display font-bold text-white">
-              Two routes to Germany, laid out plainly.
-            </h1>
-            <p className="mt-5 text-base sm:text-lg text-slate-200 max-w-[54ch] leading-relaxed prose-pretty">
-              Compare German university admission and the Opportunity Card for skilled workers, including entry rules, financial proof, and realistic timelines.
-            </p>
+      <section
+        aria-labelledby="programs-hero-heading"
+        className="relative isolate overflow-hidden bg-[#071a2b] text-white"
+      >
+        <picture className="absolute inset-0 -z-20">
+          <source
+            type="image/avif"
+            srcSet="/images/heroes/programs-hero-640.avif 640w, /images/heroes/programs-hero-1440.avif 1440w"
+            sizes="100vw"
+          />
+          <source
+            type="image/webp"
+            srcSet="/images/heroes/programs-hero-640.webp 640w, /images/heroes/programs-hero-1440.webp 1440w"
+            sizes="100vw"
+          />
+          <img
+            src="/images/heroes/programs-hero-1440.jpg"
+            srcSet="/images/heroes/programs-hero-640.jpg 640w, /images/heroes/programs-hero-1440.jpg 1440w"
+            sizes="100vw"
+            alt=""
+            width={1440}
+            height={810}
+            fetchPriority="high"
+            className="h-full w-full object-cover object-center"
+          />
+        </picture>
+
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-b from-[#071a2b]/60 via-[#071a2b]/78 via-45% to-[#071a2b]/95 md:bg-gradient-to-r md:from-[#071a2b]/95 md:via-[#071a2b]/72 md:via-55% md:to-[#071a2b]/18"
+        />
+
+        <div
+          aria-hidden="true"
+          className="m2d-grain absolute inset-0 -z-10 pointer-events-none"
+        />
+
+        <div className="container-page pt-36 pb-20 sm:pt-40 sm:pb-24 md:pt-44 md:pb-28">
+          <p
+            className="hero-entrance inline-flex items-center gap-3 text-xs sm:text-[0.8125rem] font-medium tracking-[0.14em] uppercase text-[#f3dfa0]/95 mb-6 sm:mb-7"
+            style={{ ["--hero-delay" as string]: "40ms" }}
+          >
+            <span className="hero-eyebrow-rule" aria-hidden="true" />
+            <span>Study &amp; Skilled-Worker Pathways</span>
+          </p>
+
+          <h1
+            id="programs-hero-heading"
+            className="hero-entrance hero-headline font-heading max-w-[17ch] text-[#fcfbf7]"
+            style={{ ["--hero-delay" as string]: "110ms" }}
+          >
+            <span className="block">Two routes to Germany,</span>
+            <em className="hero-headline-italic block mt-1 sm:mt-1.5">
+              laid out plainly.
+            </em>
+          </h1>
+
+          <p
+            className="hero-entrance mt-6 sm:mt-7 text-[1.02rem] sm:text-[1.15rem] leading-[1.6] text-slate-100/90 max-w-[38ch] sm:max-w-[50ch] prose-pretty"
+            style={{ ["--hero-delay" as string]: "180ms" }}
+          >
+            Compare German university admission and the Opportunity Card for skilled workers, including entry rules, financial proof, and realistic timelines.
+          </p>
+
+          <div
+            className="hero-entrance mt-8 sm:mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
+            style={{ ["--hero-delay" as string]: "250ms" }}
+          >
+            <Link
+              to="/#eligibility-check"
+              className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-[0.95rem] sm:text-base font-bold text-prussian-blue shadow-[0_12px_28px_-8px_rgba(7,26,43,0.45)] hover:bg-gold-hover"
+            >
+              <span>Find my route</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <a
+              href="#route-selector"
+              className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-white/35 bg-white/10 backdrop-blur-sm px-7 py-3.5 text-[0.95rem] sm:text-base font-semibold text-white hover:bg-white/20"
+            >
+              <span>Compare both routes</span>
+            </a>
           </div>
         </div>
       </section>
 
       {/* ── Route Selector Tabs ── */}
-      <section className="py-10 px-6 md:px-12 bg-[#f7f6f2] border-b border-slate-200/80">
+      <section
+        id="route-selector"
+        className="scroll-mt-24 py-10 px-6 md:px-12 bg-[#f7f6f2] border-b border-slate-200/80"
+      >
         <div className="max-w-3xl mx-auto">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="tablist" aria-label="Relocation route">
             <button

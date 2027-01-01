@@ -431,46 +431,97 @@ export default function Partners() {
   };
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900">
-      <Navbar />
+    <div className="min-h-screen bg-[#f7f6f2] font-sans text-[#0b1f33]">
+      <div className="m2d-scroll-progress" aria-hidden="true" />
+      <Navbar isAlwaysSolid />
 
       <main id="main-content" tabIndex={-1}>
         {/* Hero Section */}
         <section
           aria-labelledby="partners-hero-heading"
-          className="relative isolate overflow-hidden bg-[#071a2b] text-white pt-36 pb-20 sm:pt-44 sm:pb-24"
+          className="relative isolate overflow-hidden bg-[#071a2b] text-white"
         >
+          <picture className="absolute inset-0 -z-20">
+            <source
+              type="image/avif"
+              srcSet="/images/heroes/partners-hero-640.avif 640w, /images/heroes/partners-hero-1440.avif 1440w"
+              sizes="100vw"
+            />
+            <source
+              type="image/webp"
+              srcSet="/images/heroes/partners-hero-640.webp 640w, /images/heroes/partners-hero-1440.webp 1440w"
+              sizes="100vw"
+            />
+            <img
+              src="/images/heroes/partners-hero-1440.jpg"
+              srcSet="/images/heroes/partners-hero-640.jpg 640w, /images/heroes/partners-hero-1440.jpg 1440w"
+              sizes="100vw"
+              alt=""
+              width={1440}
+              height={810}
+              fetchPriority="high"
+              className="h-full w-full object-cover object-center"
+            />
+          </picture>
+
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-[#071a2b]/65 via-[#071a2b]/80 via-45% to-[#071a2b]/96 md:bg-gradient-to-r md:from-[#071a2b]/96 md:via-[#071a2b]/76 md:via-58% md:to-[#071a2b]/22"
+          />
+
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-60 -z-10 bg-gradient-to-t from-[#071a2b]/92 via-[#071a2b]/45 to-transparent pointer-events-none"
+          />
+
           <div
             aria-hidden="true"
             className="m2d-grain absolute inset-0 -z-10 pointer-events-none"
           />
-          <div className="container-page">
+
+          <div className="container-page pt-36 pb-20 sm:pt-40 sm:pb-24 md:pt-44 md:pb-28">
             <div className="max-w-3xl">
-              <p className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-gold-soft/95 mb-5">
-                <ShieldCheck size={15} className="text-gold shrink-0" aria-hidden="true" />
-                <span>Partnership program operated by Buytripsnow OÜ</span>
+              <p
+                className="hero-entrance inline-flex items-center gap-3 text-xs sm:text-[0.8125rem] font-medium tracking-[0.14em] uppercase text-[#f3dfa0]/95 mb-6 sm:mb-7"
+                style={{ ["--hero-delay" as string]: "40ms" }}
+              >
+                <span className="hero-eyebrow-rule" aria-hidden="true" />
+                <span>Partnership Program under Buytripsnow OÜ</span>
               </p>
 
               <h1
                 id="partners-hero-heading"
-                className="font-heading text-display font-bold text-white"
+                className="hero-entrance hero-headline font-heading max-w-[18ch] text-[#fcfbf7]"
+                style={{ ["--hero-delay" as string]: "110ms" }}
               >
-                Partner with Move2Deutschland on Africa-to-Germany mobility.
+                <span className="block">Partner with Move2Deutschland</span>
+                <em className="hero-headline-italic block mt-1 sm:mt-1.5">
+                  on Africa-to-Germany mobility.
+                </em>
               </h1>
 
-              <p className="mt-5 text-base sm:text-lg leading-relaxed text-slate-200 measure">
+              <p
+                className="hero-entrance mt-6 sm:mt-7 text-[1.02rem] sm:text-[1.15rem] leading-[1.6] text-slate-100/90 max-w-[52ch] prose-pretty"
+                style={{ ["--hero-delay" as string]: "180ms" }}
+              >
                 Two structured tracks: referral commissions and a live dashboard for independent consultants, and compliant talent pipelines for employers, hospitals, universities, and licensed recruiters.
               </p>
 
-              <p className="mt-3 text-sm text-slate-300 measure">
+              <p
+                className="hero-entrance mt-3 text-sm text-slate-200/85 measure"
+                style={{ ["--hero-delay" as string]: "210ms" }}
+              >
                 Move2Deutschland is a private advisory service under Buytripsnow OÜ. We are not a university, embassy, law firm, or government authority.
               </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div
+                className="hero-entrance mt-8 sm:mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
+                style={{ ["--hero-delay" as string]: "250ms" }}
+              >
                 <button
                   type="button"
                   onClick={() => selectTrackAndScroll("independent_agent")}
-                  className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-sm sm:text-base font-bold text-prussian-blue hover:bg-gold-hover cursor-pointer"
+                  className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-sm sm:text-base font-bold text-prussian-blue shadow-[0_12px_28px_-8px_rgba(7,26,43,0.45)] hover:bg-gold-hover cursor-pointer"
                 >
                   <Handshake size={18} aria-hidden="true" />
                   Become a Referral Agent
@@ -478,7 +529,7 @@ export default function Partners() {
                 <button
                   type="button"
                   onClick={() => selectTrackAndScroll("institutional")}
-                  className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-white/40 bg-white/10 px-7 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 cursor-pointer"
+                  className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-white/35 bg-white/10 backdrop-blur-sm px-7 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 cursor-pointer"
                 >
                   <Building2 size={18} aria-hidden="true" />
                   Institutional Partnerships
@@ -487,7 +538,10 @@ export default function Partners() {
             </div>
 
             {/* Governance pillars strip */}
-            <dl className="mt-12 grid grid-cols-1 gap-4 border-t border-white/15 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+            <dl
+              className="hero-entrance mt-12 grid grid-cols-1 gap-4 border-t border-white/15 pt-8 sm:grid-cols-2 lg:grid-cols-4"
+              style={{ ["--hero-delay" as string]: "300ms" }}
+            >
               {[
                 {
                   label: "Attribution Window",
@@ -512,15 +566,15 @@ export default function Partners() {
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-2xl border border-white/15 bg-white/5 p-4"
+                  className="overflow-hidden min-w-0 rounded-2xl border border-white/15 bg-[#071a2b]/55 backdrop-blur-md p-5"
                 >
-                  <dt className="text-xs font-semibold uppercase tracking-wider text-gold-soft">
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-gold-soft break-words">
                     {item.label}
                   </dt>
-                  <dd className="mt-1 font-heading text-xl font-bold text-white">
+                  <dd className="mt-1 font-heading text-xl font-bold text-white break-words">
                     {item.value}
                   </dd>
-                  <p className="mt-1 text-xs text-slate-200">{item.note}</p>
+                  <p className="mt-1 text-xs text-slate-200 break-words">{item.note}</p>
                 </div>
               ))}
             </dl>
@@ -549,19 +603,19 @@ export default function Partners() {
 
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Track 1 */}
-              <article className="flex flex-col rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-prussian-blue text-gold">
+              <article className="flex flex-col overflow-hidden min-w-0 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-prussian-blue text-gold">
                     <Users size={24} aria-hidden="true" />
                   </div>
                   <span className="inline-flex items-center rounded-full bg-gold-soft border border-gold/40 px-3 py-1 text-xs font-bold text-prussian-blue">
-                    Track 1 · Independent
+                    Track 1: Independent
                   </span>
                 </div>
-                <h3 className="mt-5 font-heading text-h3 font-bold text-prussian-blue">
+                <h3 className="mt-5 font-heading text-h3 font-bold text-prussian-blue break-words">
                   Independent Consultants &amp; Referral Agents
                 </h3>
-                <p className="mt-2 text-slate-700 text-sm sm:text-base leading-relaxed">
+                <p className="mt-2 text-slate-700 text-sm sm:text-base leading-relaxed break-words">
                   For education advisors, career coaches, community mentors, and
                   consultancy practices guiding prospective students and skilled workers
                   toward Germany.
@@ -582,7 +636,7 @@ export default function Partners() {
                         className="mt-0.5 shrink-0 text-emerald-700"
                         aria-hidden="true"
                       />
-                      <span>{item}</span>
+                      <span className="min-w-0 break-words">{item}</span>
                     </li>
                   ))}
                 </ul>
@@ -605,19 +659,19 @@ export default function Partners() {
               </article>
 
               {/* Track 2 */}
-              <article className="flex flex-col rounded-3xl border-2 border-prussian-blue/20 bg-slate-50 p-6 sm:p-8 shadow-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-prussian-blue text-gold">
+              <article className="flex flex-col overflow-hidden min-w-0 rounded-3xl border-2 border-prussian-blue/20 bg-slate-50 p-6 sm:p-8 shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-prussian-blue text-gold">
                     <Building2 size={24} aria-hidden="true" />
                   </div>
                   <span className="inline-flex items-center rounded-full bg-prussian-blue px-3 py-1 text-xs font-bold text-gold-soft">
-                    Track 2 · B2B &amp; Institutional
+                    Track 2: B2B &amp; Institutional
                   </span>
                 </div>
-                <h3 className="mt-5 font-heading text-h3 font-bold text-prussian-blue">
+                <h3 className="mt-5 font-heading text-h3 font-bold text-prussian-blue break-words">
                   Companies, Hospitals, Universities, Recruiters &amp; Public Institutions
                 </h3>
-                <p className="mt-2 text-slate-700 text-sm sm:text-base leading-relaxed">
+                <p className="mt-2 text-slate-700 text-sm sm:text-base leading-relaxed break-words">
                   For German and European organizations building sustainable, ethical,
                   and well-prepared student, vocational, or skilled-worker pathways from
                   Africa.
@@ -638,7 +692,7 @@ export default function Partners() {
                         className="mt-0.5 shrink-0 text-prussian-blue"
                         aria-hidden="true"
                       />
-                      <span>{item}</span>
+                      <span className="min-w-0 break-words">{item}</span>
                     </li>
                   ))}
                 </ul>
@@ -686,11 +740,56 @@ export default function Partners() {
               </p>
             </div>
 
+            {/* Stacked mobile cards so no tier text clips on narrow viewports */}
+            <div className="grid gap-4 md:hidden">
+              {COMMISSION_TIERS.map((row) => (
+                <article
+                  key={row.tier}
+                  className="overflow-hidden min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                    <h3 className="font-heading text-lg font-bold text-prussian-blue break-words">
+                      {row.tier}
+                    </h3>
+                    <span className="inline-flex items-center rounded-full bg-prussian-blue px-3 py-1 text-xs font-extrabold text-gold-soft shrink-0">
+                      {row.rate}
+                    </span>
+                  </div>
+                  <dl className="mt-3 space-y-2.5 text-sm">
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Annual Settled Volume
+                      </dt>
+                      <dd className="text-slate-800 break-words mt-0.5">
+                        {row.volume}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Revenue Basis
+                      </dt>
+                      <dd className="text-slate-700 break-words mt-0.5">
+                        {row.basis}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Key Support
+                      </dt>
+                      <dd className="text-slate-700 break-words mt-0.5">
+                        {row.benefits}
+                      </dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
+            </div>
+
             <div
               tabIndex={0}
               role="region"
               aria-labelledby="tiers-table-caption"
-              className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm"
+              className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm"
             >
               <table className="w-full text-left border-collapse min-w-[640px]">
                 <caption id="tiers-table-caption" className="sr-only">
@@ -775,23 +874,23 @@ export default function Partners() {
                 return (
                   <article
                     key={model.title}
-                    className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow"
+                    className="flex flex-col overflow-hidden min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-prussian-blue/10 text-prussian-blue">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-prussian-blue/10 text-prussian-blue">
                         <Icon size={22} aria-hidden="true" />
                       </div>
                       <span className="inline-flex items-center rounded-full bg-gold-soft px-2.5 py-1 text-[11px] font-bold text-prussian-blue border border-gold/30">
                         {model.tag}
                       </span>
                     </div>
-                    <h3 className="mt-4 font-heading text-lg font-bold text-prussian-blue">
+                    <h3 className="mt-4 font-heading text-lg font-bold text-prussian-blue break-words">
                       {model.title}
                     </h3>
-                    <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-600 break-words">
                       {model.focus}
                     </p>
-                    <p className="mt-3 text-sm text-slate-700 leading-relaxed flex-grow">
+                    <p className="mt-3 text-sm text-slate-700 leading-relaxed flex-grow break-words">
                       {model.detail}
                     </p>
                   </article>
@@ -799,13 +898,13 @@ export default function Partners() {
               })}
 
               {/* Summary callout card to complete balanced 3x2 grid */}
-              <article className="flex flex-col justify-between rounded-2xl bg-prussian-blue p-6 text-white shadow-sm">
+              <article className="flex flex-col justify-between overflow-hidden min-w-0 rounded-2xl bg-prussian-blue p-6 text-white shadow-sm">
                 <div>
                   <Globe size={24} className="text-gold" aria-hidden="true" />
-                  <h3 className="mt-4 font-heading text-lg font-bold text-white">
+                  <h3 className="mt-4 font-heading text-lg font-bold text-white break-words">
                     Opportunity Card (§§ 20a &amp; 20b) Alignment
                   </h3>
-                  <p className="mt-2 text-sm text-slate-200 leading-relaxed">
+                  <p className="mt-2 text-sm text-slate-200 leading-relaxed break-words">
                     Coordinating pre-arrival recognition pointers (anabin / Anerkennung
                     in Deutschland), language prep, and proof-of-funds orientation before
                     candidates enter Germany&apos;s job market.
@@ -935,11 +1034,11 @@ export default function Partners() {
               </div>
             ) : (
               <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                {/* Accessible Single-Row Tablist */}
+                {/* Accessible Tablist */}
                 <div
                   role="tablist"
                   aria-label="Partnership application track"
-                  className="flex overflow-x-auto border-b border-slate-200 bg-slate-50/80"
+                  className="grid grid-cols-1 sm:grid-cols-2 border-b border-slate-200 bg-slate-50/80"
                 >
                   <button
                     ref={(el) => {
@@ -955,14 +1054,14 @@ export default function Partners() {
                       setSubmitError(null);
                     }}
                     onKeyDown={(e) => handleTabKeyDown(e, "independent_agent")}
-                    className={`relative flex-1 min-w-[200px] min-h-14 px-5 py-3 text-sm font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer border-b-[3px] ${
+                    className={`relative w-full min-h-14 px-4 py-3.5 text-sm font-bold flex items-center justify-center gap-2 text-center transition-colors cursor-pointer border-b-[3px] ${
                       activeTrack === "independent_agent"
                         ? "text-prussian-blue bg-white border-gold"
                         : "text-slate-600 hover:text-prussian-blue border-transparent"
                     }`}
                   >
-                    <Handshake size={18} aria-hidden="true" />
-                    Independent Referral Agent
+                    <Handshake size={18} className="shrink-0" aria-hidden="true" />
+                    <span>Independent Referral Agent</span>
                   </button>
                   <button
                     ref={(el) => {
@@ -978,14 +1077,14 @@ export default function Partners() {
                       setSubmitError(null);
                     }}
                     onKeyDown={(e) => handleTabKeyDown(e, "institutional")}
-                    className={`relative flex-1 min-w-[200px] min-h-14 px-5 py-3 text-sm font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer border-b-[3px] ${
+                    className={`relative w-full min-h-14 px-4 py-3.5 text-sm font-bold flex items-center justify-center gap-2 text-center transition-colors cursor-pointer border-b-[3px] ${
                       activeTrack === "institutional"
                         ? "text-prussian-blue bg-white border-gold"
                         : "text-slate-600 hover:text-prussian-blue border-transparent"
                     }`}
                   >
-                    <Building2 size={18} aria-hidden="true" />
-                    Institutional Partnership
+                    <Building2 size={18} className="shrink-0" aria-hidden="true" />
+                    <span>Institutional Partnership</span>
                   </button>
                 </div>
 
@@ -998,17 +1097,17 @@ export default function Partners() {
                       : "tab-institutional"
                   }
                 >
-                  <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6" noValidate>
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-700">
+                  <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-6" noValidate>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-700 break-words">
                       {activeTrack === "independent_agent" ? (
                         <>
-                          <strong className="text-prussian-blue">Track 1 — Independent Consultants &amp; Referral Agents:</strong>{" "}
+                          <strong className="text-prussian-blue">Track 1: Independent Consultants &amp; Referral Agents.</strong>{" "}
                           For solo advisors and agencies earning tiered commissions on net
                           collected non-placement advisory revenue.
                         </>
                       ) : (
                         <>
-                          <strong className="text-prussian-blue">Track 2 — Companies, Hospitals, Universities, Recruiters &amp; Public Bodies:</strong>{" "}
+                          <strong className="text-prussian-blue">Track 2: Companies, Hospitals, Universities, Recruiters &amp; Public Bodies.</strong>{" "}
                           For B2B collaborations aligned with WHO 2023 Safeguards and the
                           ILO Employer-Pays Principle.
                         </>
@@ -1448,34 +1547,35 @@ export default function Partners() {
               {GOVERNANCE_DOCS.map((doc) => (
                 <article
                   key={doc.file}
-                  className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50 p-6"
+                  className="flex flex-col overflow-hidden min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-slate-200 text-prussian-blue shrink-0">
-                        <FileText size={20} aria-hidden="true" />
-                      </div>
-                      <div>
-                        <h3 className="font-heading text-lg font-bold text-prussian-blue">
-                          {doc.title}
-                        </h3>
-                        <p className="text-xs font-mono text-slate-600">
-                          Version {doc.version} · {doc.file}
-                        </p>
-                      </div>
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-slate-200 text-prussian-blue shrink-0">
+                      <FileText size={20} aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-heading text-lg font-bold text-prussian-blue break-words leading-snug">
+                        {doc.title}
+                      </h3>
+                      <p className="mt-1 inline-flex items-center rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                        Version {doc.version}
+                      </p>
+                      <p className="text-xs font-mono text-slate-600 break-all mt-1.5 leading-snug">
+                        {doc.file}
+                      </p>
                     </div>
                   </div>
-                  <p className="mt-3 text-sm text-slate-700 leading-relaxed flex-grow">
+                  <p className="mt-3 text-sm text-slate-700 leading-relaxed flex-grow break-words">
                     {doc.description}
                   </p>
                   <div className="mt-5">
                     <a
                       href={doc.href}
                       download={doc.file}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-prussian-blue/30 bg-white px-5 py-2 text-sm font-bold text-prussian-blue hover:bg-prussian-blue hover:text-white transition-colors"
+                      className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-prussian-blue/30 bg-white px-5 py-2 text-sm font-bold text-prussian-blue hover:bg-prussian-blue hover:text-white transition-colors text-center"
                     >
-                      <Download size={16} aria-hidden="true" />
-                      Download Document (.md)
+                      <Download size={16} className="shrink-0" aria-hidden="true" />
+                      <span>Download Document (.md)</span>
                     </a>
                   </div>
                 </article>

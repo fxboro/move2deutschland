@@ -280,7 +280,8 @@ export default function OpportunityCard() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 transition-colors duration-300">
+    <div className="min-h-screen bg-[#f7f6f2] font-sans text-[#0b1f33]">
+      <div className="m2d-scroll-progress" aria-hidden="true" />
       <Navbar isAlwaysSolid={true} />
 
       <main id="main-content" tabIndex={-1}>
@@ -345,7 +346,7 @@ export default function OpportunityCard() {
               {/* Hero Section */}
               <section
                 aria-labelledby="oc-hero-heading"
-                className="relative isolate overflow-hidden bg-prussian-blue text-white pt-32 pb-28 sm:pt-36 sm:pb-32 px-5 md:px-12"
+                className="relative isolate overflow-hidden bg-[#071a2b] text-white"
               >
                 <picture className="absolute inset-0 -z-20">
                   <source
@@ -373,82 +374,103 @@ export default function OpportunityCard() {
 
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(0,49,83,0.82)_0%,rgba(0,49,83,0.48)_70%,rgba(0,49,83,0.85)_100%)]"
+                  className="absolute inset-0 -z-10 bg-gradient-to-b from-[#071a2b]/60 via-[#071a2b]/78 via-45% to-[#071a2b]/95 md:bg-gradient-to-r md:from-[#071a2b]/95 md:via-[#071a2b]/72 md:via-55% md:to-[#071a2b]/18"
                 />
 
                 <div
                   aria-hidden="true"
                   className="m2d-grain absolute inset-0 -z-10 pointer-events-none"
                 />
-                <div className="relative z-10 max-w-4xl mx-auto text-center">
-                  <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
+
+                <div className="container-page pt-36 pb-28 sm:pt-40 sm:pb-32 md:pt-44 md:pb-36">
+                  <p
+                    className="hero-entrance inline-flex items-center gap-3 text-xs sm:text-[0.8125rem] font-medium tracking-[0.14em] uppercase text-[#f3dfa0]/95 mb-6 sm:mb-7"
+                    style={{ ["--hero-delay" as string]: "40ms" }}
                   >
-                    <p className="text-xs sm:text-sm font-medium text-gold-soft/95 mb-4">
-                      Skilled worker residence route (§§ 20a &amp; 20b AufenthG)
-                    </p>
-                    <h1
-                      id="oc-hero-heading"
-                      className="font-heading text-display font-bold mb-5 text-white text-balance"
-                    >
-                      The German Opportunity Card (Chancenkarte)
-                    </h1>
-                    <p className="text-base sm:text-lg md:text-xl text-slate-100 mb-9 max-w-2xl mx-auto leading-relaxed prose-pretty">
-                      Live in Germany for up to 12 months while searching for qualified work. Check your fit under the direct route or the 6-point rubric.
-                    </p>
+                    <span className="hero-eyebrow-rule" aria-hidden="true" />
+                    <span>Skilled Worker Route (§§ 20a &amp; 20b AufenthG)</span>
+                  </p>
+
+                  <h1
+                    id="oc-hero-heading"
+                    className="hero-entrance hero-headline font-heading max-w-[17ch] text-[#fcfbf7]"
+                    style={{ ["--hero-delay" as string]: "110ms" }}
+                  >
+                    <span className="block">The German Opportunity Card</span>
+                    <em className="hero-headline-italic block mt-1 sm:mt-1.5">
+                      Chancenkarte, scored in two minutes.
+                    </em>
+                  </h1>
+
+                  <p
+                    className="hero-entrance mt-6 sm:mt-7 text-[1.02rem] sm:text-[1.15rem] leading-[1.6] text-slate-100/90 max-w-[38ch] sm:max-w-[50ch] prose-pretty"
+                    style={{ ["--hero-delay" as string]: "180ms" }}
+                  >
+                    Live in Germany for up to 12 months while searching for qualified work. Check your fit under the direct skilled-worker route or the official 6-point rubric.
+                  </p>
+
+                  <div
+                    className="hero-entrance mt-8 sm:mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
+                    style={{ ["--hero-delay" as string]: "250ms" }}
+                  >
                     <button
                       type="button"
                       onClick={handleStartQuiz}
-                      className="m2d-pressable min-h-12 bg-gold text-prussian-blue font-bold text-base sm:text-lg py-3.5 px-8 sm:px-10 rounded-full shadow-lg hover:shadow-xl hover:bg-gold-hover cursor-pointer"
+                      className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-[0.95rem] sm:text-base font-bold text-prussian-blue shadow-[0_12px_28px_-8px_rgba(7,26,43,0.45)] hover:bg-gold-hover cursor-pointer"
                     >
                       Take the Free Points Self-Check
+                      <ArrowRight size={18} aria-hidden="true" />
                     </button>
-                  </motion.div>
+                    <a
+                      href="#oc-overview"
+                      className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full border border-white/35 bg-white/10 backdrop-blur-sm px-7 py-3 text-[0.95rem] sm:text-base font-semibold text-white hover:bg-white/20"
+                    >
+                      See how the points work
+                    </a>
+                  </div>
                 </div>
               </section>
 
               {/* Main Content */}
-              <section className="py-16 px-5 md:px-12 max-w-4xl mx-auto">
-                <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-slate-200/80 p-6 sm:p-8 md:p-12 -mt-20 relative z-20 transition-all">
-                  <h2 className="font-heading text-2xl md:text-3xl font-bold text-prussian-blue mb-6">
+              <section id="oc-overview" className="py-16 px-5 md:px-12 max-w-4xl mx-auto">
+                <div className="bg-white rounded-2xl shadow-[0_16px_44px_-12px_rgba(7,26,43,0.12)] border border-slate-200/90 p-6 sm:p-8 md:p-12 -mt-20 relative z-20">
+                  <h2 className="font-heading text-2xl md:text-3xl font-bold text-prussian-blue mb-5">
                     What is the Opportunity Card?
                   </h2>
-                  <p className="text-slate-600 mb-6 leading-relaxed text-base sm:text-lg prose-pretty">
+                  <p className="text-[#435568] mb-10 leading-relaxed text-base sm:text-lg prose-pretty measure">
                     The Opportunity Card (Chancenkarte, §§ 20a &amp; 20b AufenthG)
                     lets qualified professionals from non-EU countries travel to
                     Germany to search for work locally before signing a permanent
                     employment contract.
                   </p>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
-                    <div className="bg-blue-50/50 p-6 rounded-xl border border-blue-100/50">
-                      <Clock className="text-prussian-blue mb-4" size={32} aria-hidden="true" />
-                      <h3 className="font-bold text-prussian-blue mb-2">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-x-7 gap-y-8 mb-12">
+                    <div className="border-t-2 border-prussian-blue/20 pt-5">
+                      <Clock className="text-[#9a740e] mb-3.5" size={24} aria-hidden="true" />
+                      <h3 className="font-heading text-lg font-bold text-prussian-blue mb-2">
                         Up to 1 Year to Search
                       </h3>
-                      <p className="text-sm text-slate-600">
+                      <p className="text-sm leading-relaxed text-[#435568]">
                         Stay in Germany for up to 12 months to find qualified
                         employment.
                       </p>
                     </div>
-                    <div className="bg-blue-50/50 p-6 rounded-xl border border-blue-100/50">
-                      <Briefcase className="text-prussian-blue mb-4" size={32} aria-hidden="true" />
-                      <h3 className="font-bold text-prussian-blue mb-2">
+                    <div className="border-t-2 border-prussian-blue/20 pt-5">
+                      <Briefcase className="text-[#9a740e] mb-3.5" size={24} aria-hidden="true" />
+                      <h3 className="font-heading text-lg font-bold text-prussian-blue mb-2">
                         Work Part-Time
                       </h3>
-                      <p className="text-sm text-slate-600">
+                      <p className="text-sm leading-relaxed text-[#435568]">
                         Work up to 20 hours per week to support yourself while
                         job hunting.
                       </p>
                     </div>
-                    <div className="bg-blue-50/50 p-6 rounded-xl border border-blue-100/50">
-                      <Star className="text-prussian-blue mb-4" size={32} aria-hidden="true" />
-                      <h3 className="font-bold text-prussian-blue mb-2">
+                    <div className="border-t-2 border-prussian-blue/20 pt-5">
+                      <Star className="text-[#9a740e] mb-3.5" size={24} aria-hidden="true" />
+                      <h3 className="font-heading text-lg font-bold text-prussian-blue mb-2">
                         Trial Employment
                       </h3>
-                      <p className="text-sm text-slate-600">
+                      <p className="text-sm leading-relaxed text-[#435568]">
                         Complete up to two weeks of trial work per prospective
                         employer.
                       </p>

@@ -173,8 +173,53 @@ summary:focus-visible,
 }
 .text-display {
   font-size: var(--text-display);
-  line-height: 1.04;
+  line-height: 1.02;
   letter-spacing: -0.03em;
+  font-optical-sizing: auto;
+  font-feature-settings: "liga" 1, "kern" 1, "calt" 1;
+}
+
+.hero-headline {
+  font-size: clamp(2.35rem, 1.35rem + 4.1vw, 4.85rem);
+  line-height: 1.01;
+  letter-spacing: -0.032em;
+  font-weight: 500;
+  font-optical-sizing: auto;
+  font-feature-settings: "liga" 1, "kern" 1, "calt" 1;
+  text-shadow: 0 2px 30px rgba(4, 18, 32, 0.45);
+}
+
+.hero-headline-italic {
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  color: #f3dfa0;
+}
+
+.hero-eyebrow-rule {
+  display: inline-block;
+  width: 2.25rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-gold), rgba(243, 223, 160, 0.25));
+  flex-shrink: 0;
+}
+
+@keyframes hero-entrance-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-entrance {
+    animation: hero-entrance-in 680ms var(--ease-out-expo) both;
+    animation-delay: var(--hero-delay, 0ms);
+  }
 }
 .text-h2 {
   font-size: var(--text-h2);
@@ -198,6 +243,23 @@ summary:focus-visible,
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 200px 200px;
+}
+
+.m2d-footer-surface {
+  background-color: #071a2b;
+  background-image:
+    radial-gradient(ellipse 72% 52% at 50% 0%, rgba(22, 62, 102, 0.52) 0%, rgba(7, 26, 43, 0) 70%),
+    radial-gradient(ellipse 38% 34% at 88% 6%, rgba(212, 175, 55, 0.09) 0%, rgba(7, 26, 43, 0) 68%),
+    linear-gradient(to bottom, transparent 68%, rgba(3, 12, 22, 0.55) 100%);
+}
+
+.m2d-footer-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 15%, #000 0%, transparent 80%);
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 15%, #000 0%, transparent 80%);
 }
 
 .m2d-pressable {
