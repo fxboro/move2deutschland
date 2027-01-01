@@ -91,14 +91,21 @@ export interface AuditLogItem {
   timestamp: any;
 }
 
+export interface NewsletterSubscriberItem {
+  id: string;
+  email: string;
+  source: string;
+  createdAt: string;
+}
+
 export interface AdminNotification {
   id: string;
   title: string;
   message: string;
-  type: "application" | "inquiry" | "document" | "system";
+  type: "application" | "inquiry" | "document" | "newsletter" | "system";
   timestamp: string;
   read: boolean;
-  linkTab: "candidates" | "applications" | "inquiries" | "testimonials" | "staff";
+  linkTab: "candidates" | "applications" | "inquiries" | "newsletter" | "testimonials" | "staff";
   targetId?: string;
 }
 
@@ -177,6 +184,15 @@ function mapAuditLogRow(row: any): AuditLogItem {
     details: row.details || undefined,
     by: row.by || "Admin",
     timestamp: row.created_at,
+  };
+}
+
+function mapNewsletterRow(row: any): NewsletterSubscriberItem {
+  return {
+    id: row.id,
+    email: row.email || "",
+    source: row.source || "footer",
+    createdAt: row.created_at,
   };
 }
 
@@ -380,6 +396,19 @@ export function subscribeToAdminNotifications(
         targetId: inquiry.id,
       });
     })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "newsletter_subscribers" }, (payload) => {
+      const sub = payload.new as any;
+      onNotification({
+        id: `notif-newsletter-${sub.id}-${Date.now()}`,
+        title: "New Newsletter Subscriber",
+        message: `${sub.email || "A visitor"} subscribed via ${sub.source || "footer"}.`,
+        type: "newsletter",
+        timestamp: new Date().toISOString(),
+        read: false,
+        linkTab: "newsletter",
+        targetId: sub.id,
+      });
+    })
     .subscribe();
 
   return () => {
@@ -470,6 +499,84 @@ export async function createTestimonial(
   if (error) throw error;
   await recordAuditLog(`Created testimonial for ${item.name}`, data.id);
   return data.id;
+}
+
+/**
+ * Subscribes to public.newsletter_subscribers in real time.
+ */
+export function subscribeToNewsletterSubscribers(
+  onUpdate: (subscribers: NewsletterSubscriberItem[]) => void,
+  onError?: (err: Error) => void,
+): () => void {
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("newsletter_subscribers")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Newsletter subscribers fetch error:", error);
+      onError?.(new Error(error.message));
+      return;
+    }
+    onUpdate((data || []).map(mapNewsletterRow));
+  };
+
+  load();
+  const channel = supabase
+    .channel("admin-newsletter-subscribers")
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "newsletter_subscribers" },
+      () => {
+        load();
+      },
+    )
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+/**
+ * Deletes a newsletter subscriber (Super Admin only via RLS).
+ */
+export async function deleteNewsletterSubscriber(
+  subscriberId: string,
+  email?: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("newsletter_subscribers")
+    .delete()
+    .eq("id", subscriberId);
+  if (error) throw error;
+  await recordAuditLog("Deleted newsletter subscriber", subscriberId, email);
+}
+
+/**
+ * Escapes a cell for RFC 4180 CSV and guards against formula injection.
+ */
+function sanitizeCsvCell(value: string): string {
+  const raw = String(value ?? "");
+  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Builds an RFC 4180 CSV string for newsletter subscribers.
+ */
+export function buildNewsletterCsv(
+  subscribers: NewsletterSubscriberItem[],
+): string {
+  const headers = ["Email", "Source", "Subscribed At"];
+  const rows = subscribers.map((s) =>
+    [
+      sanitizeCsvCell(s.email),
+      sanitizeCsvCell(s.source),
+      sanitizeCsvCell(s.createdAt),
+    ].join(","),
+  );
+  return [headers.join(","), ...rows].join("\n");
 }
 
 /**

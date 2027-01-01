@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Bell, Check, Trash2, Volume2, VolumeX, ExternalLink, MessageSquare, FileText, UserPlus, Info } from "lucide-react";
+import { Bell, Check, Trash2, Volume2, VolumeX, ExternalLink, MessageSquare, FileText, UserPlus, Mail, Info } from "lucide-react";
 import { AdminNotification } from "../../services/adminService";
 
 interface NotificationCenterProps {
@@ -61,6 +61,8 @@ export default function NotificationCenter({
         return <MessageSquare className="w-4 h-4 text-blue-600 dark:text-blue-400" />;
       case "document":
         return <UserPlus className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
+      case "newsletter":
+        return <Mail className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
       default:
         return <Info className="w-4 h-4 text-slate-500" />;
     }
