@@ -1,10 +1,15 @@
 import { createClient, type User } from "@supabase/supabase-js";
 
 const supabaseUrl =
-  import.meta.env.VITE_SUPABASE_URL || "https://brtvvefnryxyvaunvnwy.supabase.co";
+  (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || "";
 const supabasePublishableKey =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  "sb_publishable_aoNCajcB1rlHSLqTmxdteQ_CT2SaVCG";
+  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim() || "";
+
+if ((!supabaseUrl || !supabasePublishableKey) && import.meta.env.MODE !== "test") {
+  console.error(
+    "Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY environment variables.",
+  );
+}
 
 export const SITE_URL =
   (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") ||
@@ -63,7 +68,10 @@ export function setSessionPersistence(keepSignedIn: boolean): void {
   }
 }
 
-export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+export const supabase = createClient(
+  supabaseUrl || "https://example.supabase.co",
+  supabasePublishableKey || "sb_publishable_placeholder",
+  {
   auth: {
     storage: authStorageAdapter,
     persistSession: true,

@@ -4,6 +4,11 @@
   publish = "dist"
   command = "npm run build"
 
+[build.environment]
+  # Vite intentionally embeds public VITE_* client configuration into dist/assets/*.js.
+  # Keep Secrets Scanning enabled for real server secrets while omitting these public keys.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_SUPABASE_PUBLISHABLE_KEY,VITE_SUPABASE_URL,VITE_SITE_URL"
+
 [dev]
   publish = "dist"
 
