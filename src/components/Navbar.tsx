@@ -11,10 +11,11 @@ import {
   Globe,
   Compass,
   GraduationCap,
+  Handshake,
 } from "lucide-react";
 import { supabase, toAppUser, type AppUser } from "../lib/supabase";
 import Logo from "./Logo";
-import { checkIsAdmin, clearRoleCache } from "../utils/auth";
+import { checkIsAdmin, checkIsPartner, clearRoleCache } from "../utils/auth";
 import { authUrl } from "../utils/navigation";
 
 interface NavbarProps {
@@ -25,6 +26,7 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<AppUser | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isPartner, setIsPartner] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -40,10 +42,17 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
       if (!mounted) return;
       setUser(appUser);
       if (appUser) {
-        const admin = await checkIsAdmin(appUser);
-        if (mounted) setIsAdmin(admin);
+        const [admin, partner] = await Promise.all([
+          checkIsAdmin(appUser),
+          checkIsPartner(appUser),
+        ]);
+        if (mounted) {
+          setIsAdmin(admin);
+          setIsPartner(partner);
+        }
       } else {
         setIsAdmin(false);
+        setIsPartner(false);
       }
     };
 
@@ -106,8 +115,9 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
   const navLinks = [
     { label: "How it works", href: "/#how-it-works", icon: GraduationCap },
     { label: "Opportunity Card", href: "/opportunity-card", icon: Compass },
-    { label: "About", href: "/about", icon: Globe },
     { label: "Programs", href: "/programs", icon: LayoutDashboard },
+    { label: "Partners", href: "/partners", icon: Handshake },
+    { label: "About", href: "/about", icon: Globe },
   ];
 
   const isActive = (href: string) => {
@@ -239,6 +249,16 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
                       />
                       Go to Dashboard
                     </Link>
+                    {isPartner && (
+                      <Link
+                        to="/partner/dashboard"
+                        onClick={() => setIsDropdownOpen(false)}
+                        className="flex items-center gap-3 w-full px-4 py-2.5 text-sm font-semibold text-prussian-blue hover:bg-slate-50 rounded-xl transition-colors"
+                      >
+                        <Handshake size={18} className="text-prussian-blue" />
+                        Partner Portal
+                      </Link>
+                    )}
                     {isAdmin && (
                       <Link
                         to="/admin"
@@ -367,6 +387,16 @@ export default function Navbar({ isAlwaysSolid = false }: NavbarProps) {
                 >
                   Dashboard
                 </Link>
+                {isPartner && (
+                  <Link
+                    to="/partner/dashboard"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    role="menuitem"
+                    className="w-full text-center bg-white/15 text-white border border-gold/40 font-semibold py-3 px-6 rounded-xl hover:bg-white/25 focus:bg-white/25 focus:outline-none focus:ring-2 focus:ring-gold transition-all"
+                  >
+                    Partner Portal
+                  </Link>
+                )}
                 {isAdmin && (
                   <Link
                     to="/admin"

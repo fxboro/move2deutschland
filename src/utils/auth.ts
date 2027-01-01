@@ -1,6 +1,11 @@
 import { supabase, type AppUser } from "../lib/supabase";
 
-export type AdminRole = "super_admin" | "counselor" | "document_verifier" | "user";
+export type AdminRole =
+  | "super_admin"
+  | "counselor"
+  | "document_verifier"
+  | "partner"
+  | "user";
 
 export type AdminAction =
   | "manage_roles"
@@ -12,8 +17,9 @@ export type AdminAction =
   | "manage_testimonials"
   | "view_analytics";
 
-// In-memory role cache keyed by user ID (populated via Supabase profiles query; no hardcoded emails)
+// In-memory role & partner caches keyed by user ID (populated via Supabase queries; no hardcoded emails)
 const roleCache = new Map<string, AdminRole>();
+const partnerCache = new Map<string, boolean>();
 
 /**
  * Retrieves the administrative role for the user from public.profiles.
@@ -65,11 +71,54 @@ export function checkIsAdminSync(user: AppUser | null): boolean {
   return role === "super_admin" || role === "counselor" || role === "document_verifier";
 }
 
+/**
+ * Checks if a user is an active partner (either profiles.role === "partner" or
+ * an active row in public.partners). Note: partners are NOT admins.
+ */
+export async function checkIsPartner(user: AppUser | null): Promise<boolean> {
+  if (!user) return false;
+  const role = await getUserRole(user);
+  if (role === "partner") {
+    partnerCache.set(user.id, true);
+    return true;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("partners")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("status", "active")
+      .maybeSingle();
+
+    if (error) {
+      return partnerCache.get(user.id) === true;
+    }
+
+    const isPartner = Boolean(data);
+    partnerCache.set(user.id, isPartner);
+    return isPartner;
+  } catch {
+    return partnerCache.get(user.id) === true;
+  }
+}
+
+/**
+ * Synchronous partner check using cached role / partner state.
+ */
+export function checkIsPartnerSync(user: AppUser | null): boolean {
+  if (!user) return false;
+  if (getUserRoleSync(user) === "partner") return true;
+  return partnerCache.get(user.id) === true;
+}
+
 export function clearRoleCache(userId?: string): void {
   if (userId) {
     roleCache.delete(userId);
+    partnerCache.delete(userId);
   } else {
     roleCache.clear();
+    partnerCache.clear();
   }
 }
 

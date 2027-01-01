@@ -97,7 +97,28 @@ Costs depend heavily on the city. Rent is usually the largest expense, with Muni
 
 ---
 
-## 5. Additional Guides & Official Links
+## 5. Partnerships
+
+Move2Deutschland runs a dual-track partnership program managed through [https://move2deutschland.com/partners](https://move2deutschland.com/partners). As a private advisory service operating under Buytripsnow OÜ, partnerships cover advisory and relocation support services only and do not guarantee university admission, visa approval, or employment.
+
+### Track 1: Independent Referral Agents
+- **Commission Structure:** Tiered commissions paid on **net collected non-placement service revenue** only (Bronze **10%**, Silver **12.5%**, Gold **15%**, Strategic custom). Zero jobseeker placement fees apply.
+- **Attribution Window:** **90-day** attribution window via tracked referral links (`?ref=<code>`).
+- **Partner Portal:** Approved partners sign the current agreement digitally and track referrals and payouts inside the private partner portal at `/partner/dashboard` (not publicly indexed).
+
+### Track 2: Companies, Hospitals, Universities, Recruiters & Public Institutions
+- **Inquiry Portal:** [https://move2deutschland.com/partners](https://move2deutschland.com/partners)
+- **Compliance Commitments:** Ethical talent and education collaboration aligned with the **WHO 2023 Safeguards List** and the **ILO Employer-Pays Principle**, supporting compliant study and Opportunity Card (§§ 20a & 20b AufenthG) pathways.
+
+### Public Partnership Documents
+- [Independent Agent Agreement](https://move2deutschland.com/resources/partnerships/INDEPENDENT_AGENT_AGREEMENT.md)
+- [Partner Program Terms](https://move2deutschland.com/resources/partnerships/PARTNER_PROGRAM_TERMS.md)
+- [Institutional MoU Framework](https://move2deutschland.com/resources/partnerships/INSTITUTIONAL_MOU_FRAMEWORK.md)
+- [Agent Onboarding Handbook](https://move2deutschland.com/resources/partnerships/AGENT_ONBOARDING_HANDBOOK.md)
+
+---
+
+## 6. Additional Guides & Official Links
 
 - [Opportunity Card Guide for African Professionals](https://move2deutschland.com/guides/germany-opportunity-card-africa.md)
 - [Study in Germany Guide from Africa](https://move2deutschland.com/guides/study-in-germany-from-africa.md)

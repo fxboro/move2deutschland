@@ -12,6 +12,7 @@ import TestimonialsTab from "../components/admin/TestimonialsTab";
 import StaffRbacTab from "../components/admin/StaffRbacTab";
 import ApplicationsTab from "../components/admin/ApplicationsTab";
 import NewsletterTab from "../components/admin/NewsletterTab";
+import PartnersTab from "../components/admin/PartnersTab";
 import {
   mapProfileRow,
   subscribeToApplications,
@@ -27,6 +28,14 @@ import {
   AuditLogItem,
   AdminNotification,
 } from "../services/adminService";
+import {
+  PartnerApplicationItem,
+  PartnerRecord,
+  PartnerReferralItem,
+  subscribeToPartnerApplications,
+  subscribeToPartners,
+  subscribeToAllPartnerReferrals,
+} from "../services/partnerService";
 import {
   CheckCircle,
   Clock,
@@ -54,6 +63,7 @@ import {
   ShieldCheck,
   Star,
   Shield,
+  Handshake,
 } from "lucide-react";
 
 export default function Admin() {
@@ -66,12 +76,15 @@ export default function Admin() {
   const [inquiries, setInquiries] = useState<ContactSubmissionItem[]>([]);
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [newsletterSubscribers, setNewsletterSubscribers] = useState<NewsletterSubscriberItem[]>([]);
+  const [partnerApplications, setPartnerApplications] = useState<PartnerApplicationItem[]>([]);
+  const [partners, setPartners] = useState<PartnerRecord[]>([]);
+  const [partnerReferrals, setPartnerReferrals] = useState<PartnerReferralItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [filterPriority, setFilterPriority] = useState("All");
   const [filterCourse, setFilterCourse] = useState("All");
   const [activeTab, setActiveTab] = useState<
-    "applicants" | "applications" | "inquiries" | "newsletter" | "testimonials" | "staff" | "overview"
+    "applicants" | "applications" | "inquiries" | "newsletter" | "partners" | "testimonials" | "staff" | "overview"
   >("applicants");
   const [archivedFilter, setArchivedFilter] = useState<"active" | "archived">("active");
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
@@ -241,11 +254,26 @@ export default function Admin() {
               }),
             );
 
-            // 4b. Real-time Newsletter Subscribers Sync (matches private.is_counselor() RLS)
+            // 4b. Real-time Newsletter Subscribers & Partners Sync (matches private.is_counselor() RLS)
             if (role === "super_admin" || role === "counselor") {
               unsubscribers.push(
                 subscribeToNewsletterSubscribers((subs) => {
                   if (isMounted) setNewsletterSubscribers(subs);
+                }),
+              );
+              unsubscribers.push(
+                subscribeToPartnerApplications((apps) => {
+                  if (isMounted) setPartnerApplications(apps);
+                }),
+              );
+              unsubscribers.push(
+                subscribeToPartners((rows) => {
+                  if (isMounted) setPartners(rows);
+                }),
+              );
+              unsubscribers.push(
+                subscribeToAllPartnerReferrals((refs) => {
+                  if (isMounted) setPartnerReferrals(refs);
                 }),
               );
             }
@@ -851,6 +879,30 @@ export default function Admin() {
               </button>
             )}
 
+            {(userRole === "super_admin" || userRole === "counselor") && (
+              <button
+                onClick={() => setActiveTab("partners")}
+                className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "partners"
+                    ? "bg-gold text-prussian-blue font-bold shadow-md"
+                    : "text-slate-300 hover:bg-white/5"
+                  }`}
+              >
+                <div className="flex items-center gap-3">
+                  <Handshake size={18} />
+                  <span>Partners</span>
+                </div>
+                {partnerApplications.filter((a) => a.status === "pending").length > 0 ? (
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500 text-white font-bold animate-pulse">
+                    {partnerApplications.filter((a) => a.status === "pending").length}
+                  </span>
+                ) : (
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-white/20 font-semibold">
+                    {partners.length}
+                  </span>
+                )}
+              </button>
+            )}
+
             <button
               onClick={() => setActiveTab("testimonials")}
               className={`flex items-center justify-between w-full px-4 py-2.5 rounded-xl font-medium transition-colors text-sm ${activeTab === "testimonials"
@@ -922,6 +974,7 @@ export default function Admin() {
                 {activeTab === "applications" && "Placement Applications"}
                 {activeTab === "inquiries" && "Public Inquiries & Leads"}
                 {activeTab === "newsletter" && "Newsletter Subscribers"}
+                {activeTab === "partners" && "Partners & Referrals"}
                 {activeTab === "testimonials" && "Student Success Stories"}
                 {activeTab === "staff" && "Staff Roles & Access Control"}
                 {activeTab === "overview" && "Platform Overview & Analytics"}
@@ -934,6 +987,7 @@ export default function Admin() {
                 {activeTab === "applications" && "Track, evaluate, and approve admissions and scholarship placement files."}
                 {activeTab === "inquiries" && "Triage incoming contact requests and schedule consultation calls."}
                 {activeTab === "newsletter" && "View, search, export, and manage email newsletter subscribers in real time."}
+                {activeTab === "partners" && "Review agent and institutional applications, manage partner tiers, and track referral payouts."}
                 {activeTab === "testimonials" && "Curate and publish student relocation journeys to the landing page."}
                 {activeTab === "staff" && "Manage administrative permissions, assign roles, and audit security events."}
                 {activeTab === "overview" && "Global metrics and conversion analytics across all collections."}
@@ -1457,6 +1511,15 @@ export default function Admin() {
             <NewsletterTab subscribers={newsletterSubscribers} userRole={userRole} />
           )}
 
+          {activeTab === "partners" && (userRole === "super_admin" || userRole === "counselor") && (
+            <PartnersTab
+              applications={partnerApplications}
+              partners={partners}
+              referrals={partnerReferrals}
+              userRole={userRole}
+            />
+          )}
+
           {activeTab === "testimonials" && (
             <TestimonialsTab testimonials={testimonials} userRole={userRole} />
           )}
@@ -1476,7 +1539,7 @@ export default function Admin() {
                 <p className="text-sm text-slate-600">Cross-collection metrics synchronized in real time across the platform.</p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200">
                   <h3 className="font-bold text-slate-700 text-xs mb-1 uppercase tracking-wider">Registered Candidates</h3>
                   <div className="text-3xl font-extrabold text-prussian-blue">{users.length}</div>
@@ -1503,6 +1566,14 @@ export default function Admin() {
                   <h3 className="font-bold text-indigo-900 text-xs mb-1 uppercase tracking-wider">Newsletter Subscribers</h3>
                   <div className="text-3xl font-extrabold text-indigo-700">{newsletterSubscribers.length}</div>
                   <div className="text-[11px] text-indigo-600 mt-1">Opted-in email list</div>
+                </div>
+
+                <div className="p-6 bg-sky-50/50 rounded-2xl border border-sky-200">
+                  <h3 className="font-bold text-sky-900 text-xs mb-1 uppercase tracking-wider">Partners & Referrals</h3>
+                  <div className="text-3xl font-extrabold text-sky-800">{partners.length}</div>
+                  <div className="text-[11px] text-sky-700 mt-1">
+                    {partnerApplications.filter((a) => a.status === "pending").length} pending applications · {partnerReferrals.length} referrals
+                  </div>
                 </div>
 
                 <div className="p-6 bg-emerald-50/50 rounded-2xl border border-emerald-200">
@@ -1559,7 +1630,7 @@ export default function Admin() {
                     </p>
                     <p className="flex justify-between">
                       <span>Real-Time Snapshot Engines:</span>
-                      <span className="font-bold text-emerald-600">6 Tables Active</span>
+                      <span className="font-bold text-emerald-600">9 Tables Active</span>
                     </p>
                   </div>
                 </div>

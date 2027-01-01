@@ -152,6 +152,22 @@ export default function Footer() {
                 Contact Us
               </Link>
             </li>
+            <li>
+              <Link
+                to="/partners"
+                className="hover:text-gold transition-colors duration-200 text-sm"
+              >
+                Partner With Us
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/partner/dashboard"
+                className="hover:text-gold transition-colors duration-200 text-sm"
+              >
+                Partner Portal
+              </Link>
+            </li>
           </ul>
         </div>
 

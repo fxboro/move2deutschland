@@ -28,6 +28,51 @@ import {
   sanitizeRoute,
 } from "../utils/navigation";
 import { resetFormAria, useFormAriaSync } from "../utils/useFormAriaSync";
+import {
+  captureReferralFromUrl,
+  getStoredReferralCode,
+  attributeCandidateReferral,
+} from "../services/partnerService";
+
+const PARTNER_REDIRECT_KEY = "m2d_partner_redirect";
+
+function resolveAuthTarget(search: string): string {
+  const params = new URLSearchParams(search);
+  if (params.get("redirect")?.trim() === "/partner/dashboard") {
+    return "/partner/dashboard";
+  }
+  return resolvePostAuthPath(search);
+}
+
+function rememberAuthTarget(path: string): void {
+  if (path === "/partner/dashboard") {
+    try {
+      sessionStorage.setItem(PARTNER_REDIRECT_KEY, "/partner/dashboard");
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
+  try {
+    sessionStorage.removeItem(PARTNER_REDIRECT_KEY);
+  } catch {
+    /* ignore */
+  }
+  rememberPostAuthPath(path);
+}
+
+function consumeAuthTarget(fallback: string): string {
+  try {
+    const partnerTarget = sessionStorage.getItem(PARTNER_REDIRECT_KEY);
+    if (partnerTarget === "/partner/dashboard") {
+      sessionStorage.removeItem(PARTNER_REDIRECT_KEY);
+      return "/partner/dashboard";
+    }
+  } catch {
+    /* ignore */
+  }
+  return consumePostAuthPath(fallback);
+}
 
 function getRedirectOrigin(): string {
   if (
@@ -122,10 +167,16 @@ export default function Auth() {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const postAuthPath = resolvePostAuthPath(searchParams.toString());
+  const postAuthPath = resolveAuthTarget(searchParams.toString());
   const selectedRoute = sanitizeRoute(searchParams.get("route"));
+  const referralRoute = selectedRoute === "work" ? "opportunity_card" : "study";
   const modeKey = isForgotPassword ? "forgot" : isLogin ? "login" : "signup";
   const { announcement, validateBeforeSubmit } = useFormAriaSync(formRef, modeKey);
+
+  // Capture ?ref=M2D-XXXXXX when arriving directly at /auth
+  useEffect(() => {
+    captureReferralFromUrl(window.location.search);
+  }, []);
 
   // Sync mode when query parameter changes (e.g. navigating between Log in and Start application)
   useEffect(() => {
@@ -141,8 +192,10 @@ export default function Auth() {
 
   const goAfterAuth = (verified: boolean, isAdmin: boolean) => {
     if (!verified) {
-      rememberPostAuthPath(postAuthPath);
+      rememberAuthTarget(postAuthPath);
       navigate("/verify-email");
+    } else if (postAuthPath === "/partner/dashboard") {
+      navigate("/partner/dashboard");
     } else if (isAdmin) {
       navigate("/admin");
     } else {
@@ -174,15 +227,29 @@ export default function Auth() {
       const appUser = toAppUser(rawUser);
       if (!appUser) return;
       await ensureUserDocumentExists(appUser);
+      if (getStoredReferralCode() && appUser.email) {
+        await attributeCandidateReferral({
+          candidateName: appUser.displayName || "Candidate",
+          candidateEmail: appUser.email,
+          route: referralRoute,
+        }).catch(() => {});
+      }
       if (cancelled) return;
-      const targetPath = consumePostAuthPath(postAuthPath);
+      const targetPath = consumeAuthTarget(postAuthPath);
       if (appUser.emailVerified) {
         const isAdmin = await checkIsAdmin(appUser);
         if (!cancelled) {
-          navigate(isAdmin ? "/admin" : targetPath, { replace: true });
+          navigate(
+            targetPath === "/partner/dashboard"
+              ? "/partner/dashboard"
+              : isAdmin
+                ? "/admin"
+                : targetPath,
+            { replace: true },
+          );
         }
       } else {
-        rememberPostAuthPath(targetPath);
+        rememberAuthTarget(targetPath);
         navigate("/verify-email", { replace: true });
       }
     };
@@ -327,6 +394,13 @@ export default function Auth() {
             ...appUser,
             displayName: trimmedName,
           });
+          if (getStoredReferralCode()) {
+            await attributeCandidateReferral({
+              candidateName: trimmedName || appUser.displayName || "Candidate",
+              candidateEmail: trimmedEmail,
+              route: referralRoute,
+            }).catch(() => {});
+          }
         }
         if (appUser?.emailVerified && data.session) {
           goAfterAuth(true, await checkIsAdmin(appUser));
@@ -360,7 +434,7 @@ export default function Auth() {
     isAuthenticatingRef.current = true;
     try {
       setSessionPersistence(isLogin ? keepSignedIn : true);
-      rememberPostAuthPath(postAuthPath);
+      rememberAuthTarget(postAuthPath);
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {

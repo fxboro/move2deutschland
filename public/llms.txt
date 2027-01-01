@@ -7,6 +7,7 @@
 - [Home — Find Your Route to Germany](https://move2deutschland.com/): Overview of study and skilled-worker relocation pathways, transparent cost separation, interactive route-finding assessment, and FAQs.
 - [Opportunity Card (Chancenkarte) Self-Check](https://move2deutschland.com/opportunity-card): Interactive calculator matching §§ 20a & 20b AufenthG rules for both the Direct Skilled Worker route and the 6-point career relocation rubric.
 - [Programs — Study & Career Pathways](https://move2deutschland.com/programs): Detailed comparison of the German university study route and the Opportunity Card career pathway.
+- [Partnership Program — Agents & Institutions](https://move2deutschland.com/partners): Dual partnership program for independent referral agents and institutional partners (companies, hospitals, universities, licensed recruiters, and public institutions).
 - [About Move2Deutschland](https://move2deutschland.com/about): Mission, advisory role disclaimer, and team information.
 - [Success Stories](https://move2deutschland.com/success-stories): Stories and perspectives on relocating from Nigeria and Africa to Germany.
 - [Contact & Request a Quote](https://move2deutschland.com/contact): Send an enquiry or request a written quote detailing included and optional advisory services.
@@ -27,6 +28,19 @@
 - [DAAD — Study in Germany](https://www.study-in-germany.de/en/): Official guidance for international students studying in Germany.
 - [anabin — Foreign Degree Database](https://anabin.kmk.org/): Official database for checking foreign university and degree recognition in Germany.
 - [Anerkennung in Deutschland](https://www.anerkennung-in-deutschland.de/): Official portal for recognition of foreign professional and vocational qualifications.
+
+## Partnerships
+
+Move2Deutschland operates a dual-track partnership program via [https://move2deutschland.com/partners](https://move2deutschland.com/partners):
+
+- **Track 1 — Independent Referral Agents:** Tiered commission on **net collected non-placement service revenue** only (Bronze **10%**, Silver **12.5%**, Gold **15%**, Strategic custom; 0% jobseeker placement fees), 90-day attribution window via `?ref=` links, digital agreement acceptance, and a private partner portal at `/partner/dashboard`.
+- **Track 2 — Companies, Hospitals, Universities, Recruiters & Public Institutions:** Institutional collaboration models aligned with the **WHO 2023 Safeguards List** and the **ILO Employer-Pays Principle**, accessible through the inquiry portal at [https://move2deutschland.com/partners](https://move2deutschland.com/partners).
+
+Public partnership documents:
+- [Independent Agent Agreement](https://move2deutschland.com/resources/partnerships/INDEPENDENT_AGENT_AGREEMENT.md)
+- [Partner Program Terms](https://move2deutschland.com/resources/partnerships/PARTNER_PROGRAM_TERMS.md)
+- [Institutional MoU Framework](https://move2deutschland.com/resources/partnerships/INSTITUTIONAL_MOU_FRAMEWORK.md)
+- [Agent Onboarding Handbook](https://move2deutschland.com/resources/partnerships/AGENT_ONBOARDING_HANDBOOK.md)
 
 ## Contact & Candidate Actions
 

@@ -42,6 +42,7 @@ vi.mock("../src/lib/supabase", () => ({
 
 vi.mock("../src/utils/auth", () => ({
   checkIsAdmin: vi.fn().mockResolvedValue(false),
+  checkIsPartner: vi.fn().mockResolvedValue(false),
   clearRoleCache: vi.fn(),
 }));
 

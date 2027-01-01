@@ -8,6 +8,8 @@ export type RouteChoice = "study" | "work";
 /** Pathnames a user may be sent to after authentication. */
 const ALLOWED_REDIRECTS = new Set([
   "/dashboard",
+  "/partner/dashboard",
+  "/partners",
   "/opportunity-card",
   "/programs",
   "/contact",

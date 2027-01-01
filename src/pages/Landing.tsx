@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { GraduationCap, Briefcase, ArrowRight, Compass, Calculator, ListChecks, FileCheck2, Pause, Play } from "lucide-react";
+import { GraduationCap, Briefcase, ArrowRight, Compass, Calculator, ListChecks, FileCheck2, Pause, Play, Handshake, Building2, ShieldCheck } from "lucide-react";
 import LeadQuestionnaire from "../components/LeadQuestionnaire";
 import FAQ, { faqs } from "../components/FAQ";
 import { useSeo, buildFaqJsonLd } from "../utils/seo";
@@ -12,6 +12,7 @@ import TestimonialCarousel from "../components/TestimonialCarousel";
 import CostsSupport from "../components/CostsSupport";
 import { Goal, clearProgress, hasResumableProgress } from "../utils/assessment";
 import { authUrl, scrollToId } from "../utils/navigation";
+import { captureReferralFromUrl } from "../services/partnerService";
 
 const steps = [
   { icon: Compass, title: "Find your route", text: "Answer a few questions to see whether study or the Opportunity Card fits you. No account needed." },
@@ -48,6 +49,7 @@ export default function Landing() {
 
   useEffect(() => {
     setResume(hasResumableProgress());
+    captureReferralFromUrl(window.location.search);
   }, []);
 
   const startRoute = (goal: Goal) => {
@@ -300,6 +302,80 @@ export default function Landing() {
         <SocialProof />
         <PartnerMarquee />
         <TestimonialCarousel />
+
+        {/* 5b. Strategic Partnership Band */}
+        <section
+          aria-labelledby="partner-band-heading"
+          className="section-y bg-white border-t border-slate-200/80"
+        >
+          <div className="container-page">
+            <div className="rounded-3xl bg-gradient-premium p-8 sm:p-10 lg:p-12 text-white shadow-lg relative overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 opacity-10 bg-[radial-gradient(#d4af37_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none"
+              />
+              <div className="relative z-10 grid gap-8 lg:grid-cols-12 lg:items-center">
+                <div className="lg:col-span-7">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/10 px-3.5 py-1 text-xs font-semibold text-gold-soft mb-4">
+                    <ShieldCheck size={14} className="text-gold" aria-hidden="true" />
+                    <span>Dual Partnership Program · Buytripsnow OÜ</span>
+                  </div>
+                  <h2
+                    id="partner-band-heading"
+                    className="font-heading text-h2 font-bold text-white"
+                  >
+                    Partner With Move2Deutschland
+                  </h2>
+                  <p className="mt-3 text-slate-100 measure text-sm sm:text-base leading-relaxed">
+                    We collaborate with both independent education and career advisors
+                    and European institutions building compliant Africa-to-Germany
+                    pathways—backed by transparent rules, 90-day digital attribution,
+                    and strict ethical recruitment safeguards.
+                  </p>
+                  <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                    <Link
+                      to="/partners"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-sm sm:text-base font-bold text-prussian-blue hover:bg-gold-hover transition-colors"
+                    >
+                      Explore Partnership Program{" "}
+                      <ArrowRight size={18} aria-hidden="true" />
+                    </Link>
+                    <Link
+                      to="/auth?mode=login&redirect=/partner/dashboard"
+                      className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/40 bg-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+                    >
+                      Partner Portal Login
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                  <div className="rounded-2xl border border-white/15 bg-white/10 p-5">
+                    <div className="flex items-center gap-2.5 text-gold-soft font-bold text-sm">
+                      <Handshake size={18} className="text-gold" aria-hidden="true" />
+                      Independent Consultants &amp; Referral Agents
+                    </div>
+                    <p className="mt-1.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                      Tiered net-revenue commissions (10%–15%), unique{" "}
+                      <span className="font-mono text-gold-soft">?ref=</span> link, and
+                      live Partner Dashboard tracking.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/15 bg-white/10 p-5">
+                    <div className="flex items-center gap-2.5 text-gold-soft font-bold text-sm">
+                      <Building2 size={18} className="text-gold" aria-hidden="true" />
+                      Companies, Hospitals, Universities &amp; Recruiters
+                    </div>
+                    <p className="mt-1.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                      B2B readiness cohorts aligned with the WHO 2023 Safeguards List,
+                      ILO Employer-Pays Principle, and Opportunity Card §§ 20a/20b.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* 6. FAQ */}
         <FAQ />
