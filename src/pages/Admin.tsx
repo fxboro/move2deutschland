@@ -3,6 +3,7 @@ import { supabase, toAppUser, getSignedDocumentUrl } from "../lib/supabase";
 import { useNavigate, Link } from "react-router-dom";
 import Logo from "../components/Logo";
 import { checkIsAdmin, clearRoleCache, getUserRole, AdminRole, hasPermission } from "../utils/auth";
+import { formatOpportunityCardBadge } from "../utils/opportunityCard";
 import { useToast } from "../components/Toast";
 import NotificationCenter from "../components/admin/NotificationCenter";
 import InquiriesTab from "../components/admin/InquiriesTab";
@@ -542,23 +543,32 @@ export default function Admin() {
       "Status",
       "Field of Interest",
       "CGPA",
+      "Opportunity Card Pathway",
+      "Opportunity Card Score",
+      "Opportunity Card Eligible",
       "Priority",
       "Archived",
       "Created At",
     ];
 
-    const rows = filteredUsers.map((u) => [
-      `"${u.id}"`,
-      `"${u.profile?.name || u.displayName || u.email || ''}"`,
-      `"${u.email || ''}"`,
-      `"${u.profile?.whatsapp || ''}"`,
-      `"${u.status || 'pending'}"`,
-      `"${u.profile?.fieldOfInterest || ''}"`,
-      `"${u.profile?.cgpa || ''}"`,
-      `"${u.profile?.isHighPriority ? 'High Priority' : 'Normal'}"`,
-      `"${u.archived ? 'Yes' : 'No'}"`,
-      `"${u.createdAt || ''}"`,
-    ]);
+    const rows = filteredUsers.map((u) => {
+      const ocBadge = formatOpportunityCardBadge(u.opportunityCard);
+      return [
+        `"${u.id}"`,
+        `"${u.profile?.name || u.displayName || u.email || ''}"`,
+        `"${u.email || ''}"`,
+        `"${u.profile?.whatsapp || ''}"`,
+        `"${u.status || 'pending'}"`,
+        `"${u.profile?.fieldOfInterest || ''}"`,
+        `"${u.profile?.cgpa || ''}"`,
+        `"${ocBadge.pathwayLabel}"`,
+        `"${ocBadge.scoreLabel}"`,
+        `"${u.opportunityCard ? (u.opportunityCard.eligible ? 'Yes' : 'No') : 'Not taken'}"`,
+        `"${u.profile?.isHighPriority ? 'High Priority' : 'Normal'}"`,
+        `"${u.archived ? 'Yes' : 'No'}"`,
+        `"${u.createdAt || ''}"`,
+      ];
+    });
 
     const csvContent =
       "data:text/csv;charset=utf-8," +
@@ -1280,6 +1290,22 @@ export default function Admin() {
                                   </div>
                                 </div>
                               )}
+                              {(() => {
+                                const oc = formatOpportunityCardBadge(user.opportunityCard);
+                                const toneCls = {
+                                  emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                                  amber: "bg-amber-50 text-amber-800 border-amber-200",
+                                  red: "bg-red-50 text-red-700 border-red-200",
+                                  slate: "bg-slate-50 text-slate-600 border-slate-200",
+                                }[oc.tone];
+                                return (
+                                  <div className="mt-2 pt-2 border-t border-slate-100">
+                                    <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-bold ${toneCls}`}>
+                                      Chancenkarte: {oc.shortLabel}
+                                    </span>
+                                  </div>
+                                );
+                              })()}
                             </td>
                             <td className="p-5">
                               <div className="space-y-2">
@@ -1543,6 +1569,75 @@ export default function Admin() {
                   <div><span className="text-slate-500">CGPA:</span> <span className="font-bold">{detailDrawerUser.profile?.cgpa || "N/A"}</span></div>
                   <div><span className="text-slate-500">Institution:</span> <span className="font-bold">{detailDrawerUser.profile?.institution || "N/A"}</span></div>
                 </div>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider mb-2">Opportunity Card (Chancenkarte) Score</h4>
+                {(() => {
+                  const ocRecord = detailDrawerUser.opportunityCard;
+                  const oc = formatOpportunityCardBadge(ocRecord);
+                  const toneCls = {
+                    emerald: "bg-emerald-50 text-emerald-800 border-emerald-200",
+                    amber: "bg-amber-50 text-amber-800 border-amber-200",
+                    red: "bg-red-50 text-red-800 border-red-200",
+                    slate: "bg-slate-100 text-slate-600 border-slate-200",
+                  }[oc.tone];
+
+                  if (!ocRecord) {
+                    return (
+                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm text-slate-500">
+                        This candidate has not completed the Opportunity Card self-check yet.
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full border text-xs font-bold ${toneCls}`}>
+                          {oc.label}
+                        </span>
+                        <span className="font-heading text-lg font-extrabold text-prussian-blue">
+                          {oc.scoreLabel}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-600 space-y-1">
+                        <div>
+                          <span className="text-slate-500">Pathway:</span>{" "}
+                          <span className="font-semibold text-slate-800">{oc.pathwayLabel}</span>
+                        </div>
+                        {ocRecord.calculatedAt && (
+                          <div>
+                            <span className="text-slate-500">Assessed:</span>{" "}
+                            <span className="font-semibold text-slate-800">
+                              {new Date(ocRecord.calculatedAt).toLocaleString()}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      {Array.isArray(ocRecord.breakdown) && ocRecord.breakdown.length > 0 && (
+                        <div className="border-t border-slate-200 pt-2">
+                          <p className="text-[11px] font-bold uppercase text-slate-500 mb-1.5">Points Breakdown</p>
+                          <ul className="space-y-1 text-xs text-slate-700 list-disc pl-4">
+                            {ocRecord.breakdown.map((item: string, idx: number) => (
+                              <li key={idx}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {Array.isArray(ocRecord.missingRequirements) && ocRecord.missingRequirements.length > 0 && (
+                        <div className="border-t border-slate-200 pt-2">
+                          <p className="text-[11px] font-bold uppercase text-amber-800 mb-1.5">Missing Requirements</p>
+                          <ul className="space-y-1 text-xs text-amber-900 list-disc pl-4">
+                            {ocRecord.missingRequirements.map((item: string, idx: number) => (
+                              <li key={idx}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div>

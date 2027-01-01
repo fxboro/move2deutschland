@@ -34,6 +34,11 @@ import {
 import { checkIsAdmin, checkIsAdminSync, clearRoleCache } from "../utils/auth";
 import { useToast } from "../components/Toast";
 import { FINANCIAL_FACTS, formatEuro } from "../content/facts";
+import {
+  MAKE_IT_IN_GERMANY_URL,
+  OPPORTUNITY_CARD_STORAGE_KEY,
+  formatOpportunityCardBadge,
+} from "../utils/opportunityCard";
 
 export default function Dashboard() {
   const [user, setUser] = useState<AppUser | null>(null);
@@ -149,21 +154,29 @@ export default function Dashboard() {
 
       // Sync Chancenkarte point calculator if exists (for users coming from Opportunity Card quiz)
       const storedChancenkarte = localStorage.getItem(
-        "move2deutschland_chancenkarte_form",
+        OPPORTUNITY_CARD_STORAGE_KEY,
       );
       if (storedChancenkarte) {
         try {
           const parsedChancenkarte = JSON.parse(storedChancenkarte);
           const opCardData = {
             ...parsedChancenkarte,
-            calculatedAt: new Date().toISOString(),
+            calculatedAt:
+              parsedChancenkarte.calculatedAt || new Date().toISOString(),
           };
-          await supabase
+          const { error: syncErr } = await supabase
             .from("profiles")
             .update({ opportunity_card: opCardData })
             .eq("id", currentUser.id);
-          setOpportunityCardData(opCardData);
-          localStorage.removeItem("move2deutschland_chancenkarte_form");
+          if (syncErr) {
+            console.error("Error syncing Chancenkarte data:", syncErr);
+          } else {
+            setOpportunityCardData(opCardData);
+            localStorage.removeItem(OPPORTUNITY_CARD_STORAGE_KEY);
+            toast.success(
+              "Your Opportunity Card score has been saved to your dashboard!",
+            );
+          }
         } catch (e) {
           console.error("Error syncing Chancenkarte data:", e);
         }
@@ -1162,79 +1175,141 @@ export default function Dashboard() {
                 className={`lg:col-span-2 space-y-8 ${activeTab === "application" ? "block" : "hidden md:block"}`}
               >
                 {/* Opportunity Card (Chancenkarte) Score Card */}
-                {opportunityCardData && (
-                  <div className="bg-white/60 backdrop-blur-3xl rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] [0_8px_32px_rgba(0,0,0,0.4)] border border-white/50 p-6 md:p-8 transition-all space-y-6">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center">
-                          <Compass size={20} />
+                {opportunityCardData ? (() => {
+                  const ocBadge = formatOpportunityCardBadge(opportunityCardData);
+                  const ocTone = {
+                    emerald: "bg-emerald-50 border-emerald-200 text-emerald-800",
+                    amber: "bg-amber-50 border-amber-200 text-amber-800",
+                    red: "bg-red-50 border-red-200 text-red-800",
+                    slate: "bg-slate-100 border-slate-200 text-slate-700",
+                  }[ocBadge.tone];
+
+                  return (
+                    <div className="bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.06)] border border-slate-200/80 p-6 md:p-8 transition-all space-y-6">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-gold/15 text-prussian-blue flex items-center justify-center">
+                            <Compass size={20} aria-hidden="true" />
+                          </div>
+                          <div>
+                            <h2 className="font-heading text-xl font-bold text-prussian-blue">
+                              Opportunity Card (Chancenkarte)
+                            </h2>
+                            <p className="text-xs text-slate-500">
+                              {ocBadge.pathwayLabel}
+                              {opportunityCardData.calculatedAt
+                                ? ` · Saved ${new Date(opportunityCardData.calculatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
+                                : ""}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <h2 className="font-heading text-xl font-bold text-prussian-blue ">
-                            Opportunity Card (Chancenkarte)
-                          </h2>
-                          <p className="text-xs text-slate-500 ">
-                            Points assessment for the Germany Job Seeker visa.
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${ocTone}`}
+                        >
+                          {ocBadge.label}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-center">
+                          <p className="text-3xl font-extrabold text-prussian-blue font-heading">
+                            {ocBadge.scoreLabel}
+                          </p>
+                          <p className="text-[11px] text-slate-500 mt-1 font-bold uppercase tracking-wider">
+                            {opportunityCardData.pathway === "direct_skilled_worker" ||
+                            opportunityCardData.reason === "fully_recognized"
+                              ? "Direct Route"
+                              : "Points / Min 6"}
+                          </p>
+                        </div>
+                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 flex items-center md:col-span-2">
+                          <p className="text-sm text-slate-700 leading-relaxed">
+                            {opportunityCardData.summary ||
+                              (opportunityCardData.eligible
+                                ? "Based on your answers, you appear to meet the Opportunity Card eligibility requirements. Final visa approval rests with the German embassy or consulate."
+                                : "You do not yet meet all Opportunity Card requirements. Review the missing items below to plan your next steps.")}
                           </p>
                         </div>
                       </div>
-                      <span
-                        className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${
-                          opportunityCardData.eligible
-                            ? "bg-green-50 border-green-200 text-green-700 "
-                            : "bg-red-50 border-red-200 text-red-700 "
-                        }`}
-                      >
-                        {opportunityCardData.eligible
-                          ? "Eligible"
-                          : "Ineligible"}
-                      </span>
-                    </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex flex-col items-center justify-center">
-                        <p className="text-4xl font-extrabold text-prussian-blue font-heading">
-                          {opportunityCardData.score}
-                        </p>
-                        <p className="text-[10px] text-slate-400 mt-1 font-bold uppercase tracking-wider">
-                          Total Points
-                        </p>
-                      </div>
-                      <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex flex-col items-center justify-center col-span-2 text-center md:text-left">
-                        <p className="text-sm font-semibold text-slate-600 ">
-                          {opportunityCardData.eligible
-                            ? "Congratulations! You meet the minimum threshold of 6 points required to apply for the Chancenkarte."
-                            : "You do not meet the minimum 6 points threshold. Try improving German language skills or gaining more certified experience."}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-slate-100 pt-6">
-                      <h4 className="font-bold text-sm text-slate-700 mb-3">
-                        Points Breakdown:
-                      </h4>
-                      <ul className="space-y-2">
-                        {opportunityCardData.breakdown &&
-                          opportunityCardData.breakdown.map(
-                            (item: string, idx: number) => (
-                              <li
-                                key={idx}
-                                className="flex items-center gap-2 text-sm text-slate-600 "
-                              >
-                                <span className="w-1.5 h-1.5 rounded-full bg-gold"></span>
-                                {item}
-                              </li>
-                            ),
-                          )}
-                        {(!opportunityCardData.breakdown ||
-                          opportunityCardData.breakdown.length === 0) && (
-                          <li className="text-sm text-slate-500 italic">
-                            Qualifies directly via full recognition (no points
-                            needed).
-                          </li>
+                      {opportunityCardData.breakdown &&
+                        opportunityCardData.breakdown.length > 0 && (
+                          <div className="border-t border-slate-100 pt-5">
+                            <h3 className="font-bold text-sm text-slate-800 mb-3">
+                              Points &amp; Criteria Breakdown
+                            </h3>
+                            <ul className="space-y-2">
+                              {opportunityCardData.breakdown.map(
+                                (item: string, idx: number) => (
+                                  <li
+                                    key={idx}
+                                    className="flex items-start gap-2.5 text-sm text-slate-700"
+                                  >
+                                    <span className="w-1.5 h-1.5 rounded-full bg-gold mt-2 shrink-0" aria-hidden="true" />
+                                    <span>{item}</span>
+                                  </li>
+                                ),
+                              )}
+                            </ul>
+                          </div>
                         )}
-                      </ul>
+
+                      {opportunityCardData.missingRequirements &&
+                        opportunityCardData.missingRequirements.length > 0 && (
+                          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+                            <h3 className="font-bold text-sm text-amber-900">
+                              Missing Requirements
+                            </h3>
+                            <ul className="space-y-1.5 text-sm text-amber-900 list-disc pl-5">
+                              {opportunityCardData.missingRequirements.map(
+                                (item: string, idx: number) => (
+                                  <li key={idx}>{item}</li>
+                                ),
+                              )}
+                            </ul>
+                          </div>
+                        )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                        <a
+                          href={MAKE_IT_IN_GERMANY_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold text-prussian-blue underline"
+                        >
+                          Official rules on Make it in Germany
+                        </a>
+                        <Link
+                          to="/opportunity-card?start=1"
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-prussian-blue hover:bg-slate-50 transition-colors"
+                        >
+                          Retake Assessment
+                        </Link>
+                      </div>
                     </div>
+                  );
+                })() : (
+                  <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gold/15 text-prussian-blue flex items-center justify-center shrink-0">
+                        <Compass size={20} aria-hidden="true" />
+                      </div>
+                      <div>
+                        <h2 className="font-heading text-lg font-bold text-prussian-blue">
+                          Opportunity Card (Chancenkarte)
+                        </h2>
+                        <p className="text-sm text-slate-600">
+                          Check whether you meet the official 6-point threshold
+                          and save your score right here.
+                        </p>
+                      </div>
+                    </div>
+                    <Link
+                      to="/opportunity-card?start=1"
+                      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-gold px-5 py-2.5 text-sm font-bold text-prussian-blue hover:bg-gold-hover transition-colors"
+                    >
+                      Take Self-Check
+                    </Link>
                   </div>
                 )}
 

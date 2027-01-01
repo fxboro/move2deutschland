@@ -100,19 +100,16 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
-[tabindex]:focus-visible {
+[tabindex="0"]:focus-visible {
   outline: 3px solid var(--color-gold);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--color-prussian-blue);
 }
 
-/* Programmatic focus targets (headings) should not show a ring on click */
-[tabindex="-1"]:focus:not(:focus-visible) {
-  outline: none;
-}
+/* Programmatic focus targets (headings, landmarks) keep focus for assistive tech without a distracting box */
+[tabindex="-1"]:focus,
 [tabindex="-1"]:focus-visible {
-  outline: 3px solid var(--color-gold);
-  outline-offset: 4px;
+  outline: none;
   box-shadow: none;
 }
 
