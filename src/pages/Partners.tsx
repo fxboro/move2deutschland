@@ -438,44 +438,39 @@ export default function Partners() {
         {/* Hero Section */}
         <section
           aria-labelledby="partners-hero-heading"
-          className="relative isolate overflow-hidden bg-gradient-premium text-white pt-36 pb-20 sm:pt-44 sm:pb-24"
+          className="relative isolate overflow-hidden bg-[#071a2b] text-white pt-36 pb-20 sm:pt-44 sm:pb-24"
         >
           <div
             aria-hidden="true"
-            className="absolute inset-0 -z-10 opacity-15 bg-[radial-gradient(#d4af37_1px,transparent_1px)] [background-size:24px_24px]"
+            className="m2d-grain absolute inset-0 -z-10 pointer-events-none"
           />
           <div className="container-page">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-gold-soft mb-6">
-                <ShieldCheck size={14} className="text-gold" aria-hidden="true" />
-                <span>Private Advisory Program · Operating under Buytripsnow OÜ</span>
-              </div>
+              <p className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-gold-soft/95 mb-5">
+                <ShieldCheck size={15} className="text-gold shrink-0" aria-hidden="true" />
+                <span>Partnership program operated by Buytripsnow OÜ</span>
+              </p>
 
               <h1
                 id="partners-hero-heading"
                 className="font-heading text-display font-bold text-white"
               >
-                A Dual Partnership Program built for{" "}
-                <span className="text-gold">ethical mobility to Germany</span>
+                Partner with Move2Deutschland on Africa-to-Germany mobility.
               </h1>
 
-              <p className="mt-5 text-base sm:text-lg leading-relaxed text-slate-100 measure">
-                Whether you are an independent consultant referring prepared candidates
-                or an employer, hospital, university, or licensed recruiter building a
-                compliant Africa-to-Europe pipeline, Move2Deutschland offers structured
-                collaboration, transparent economics, and auditable governance.
+              <p className="mt-5 text-base sm:text-lg leading-relaxed text-slate-200 measure">
+                Two structured tracks: referral commissions and a live dashboard for independent consultants, and compliant talent pipelines for employers, hospitals, universities, and licensed recruiters.
               </p>
 
-              <p className="mt-3 text-sm text-slate-200 measure">
-                Move2Deutschland is a private advisory service operating under Buytripsnow
-                OÜ—we are not a university, embassy, law firm, or government authority.
+              <p className="mt-3 text-sm text-slate-300 measure">
+                Move2Deutschland is a private advisory service under Buytripsnow OÜ. We are not a university, embassy, law firm, or government authority.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <button
                   type="button"
                   onClick={() => selectTrackAndScroll("independent_agent")}
-                  className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-sm sm:text-base font-bold text-prussian-blue hover:bg-gold-hover transition-colors cursor-pointer"
+                  className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-gold px-7 py-3.5 text-sm sm:text-base font-bold text-prussian-blue hover:bg-gold-hover cursor-pointer"
                 >
                   <Handshake size={18} aria-hidden="true" />
                   Become a Referral Agent
@@ -483,7 +478,7 @@ export default function Partners() {
                 <button
                   type="button"
                   onClick={() => selectTrackAndScroll("institutional")}
-                  className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-white/45 bg-white/10 px-7 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
+                  className="m2d-pressable inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-white/40 bg-white/10 px-7 py-3.5 text-sm sm:text-base font-semibold text-white hover:bg-white/20 cursor-pointer"
                 >
                   <Building2 size={18} aria-hidden="true" />
                   Institutional Partnerships

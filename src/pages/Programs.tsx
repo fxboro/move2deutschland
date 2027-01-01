@@ -180,78 +180,55 @@ export default function Programs() {
       <Navbar isAlwaysSolid />
 
       {/* ── Hero Banner ── */}
-      <section className="pt-32 pb-20 bg-prussian-blue text-white relative overflow-hidden">
-        {/* subtle decorative orbs */}
-        <div className="absolute top-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-gold/5 blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-[-30%] left-[-10%] w-[40%] h-[40%] rounded-full bg-white/5 blur-[100px] pointer-events-none" />
-
-        <div className="max-w-5xl mx-auto text-center px-6 md:px-12 relative z-10">
-          <motion.span
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="inline-block py-1 px-3 rounded-full bg-gold/10 text-gold border border-gold/20 font-bold text-xs uppercase tracking-wider mb-6"
-          >
-            Our Programs
-          </motion.span>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            className="font-heading text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight mb-6"
-          >
-            Your Pathway to <span className="text-gold">Germany</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="text-lg md:text-xl text-slate-200 max-w-3xl mx-auto leading-relaxed"
-          >
-            Two proven routes to build your career in Europe's economic
-            powerhouse.
-          </motion.p>
+      <section className="relative overflow-hidden bg-[#071a2b] text-white pt-36 pb-20 sm:pt-40 sm:pb-24">
+        <div aria-hidden="true" className="m2d-grain absolute inset-0 pointer-events-none" />
+        <div className="container-page relative z-10">
+          <div className="max-w-3xl">
+            <p className="text-xs sm:text-sm font-medium text-gold-soft/95 mb-4">
+              Study and skilled-worker routes
+            </p>
+            <h1 className="font-heading text-display font-bold text-white">
+              Two routes to Germany, laid out plainly.
+            </h1>
+            <p className="mt-5 text-base sm:text-lg text-slate-200 max-w-[54ch] leading-relaxed prose-pretty">
+              Compare German university admission and the Opportunity Card for skilled workers, including entry rules, financial proof, and realistic timelines.
+            </p>
+          </div>
         </div>
       </section>
 
       {/* ── Route Selector Tabs ── */}
-      <section className="py-12 px-6 md:px-12">
+      <section className="py-10 px-6 md:px-12 bg-[#f7f6f2] border-b border-slate-200/80">
         <div className="max-w-3xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="grid grid-cols-2 gap-4"
-          >
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="tablist" aria-label="Relocation route">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "study"}
               onClick={() => setActiveTab("study")}
-              className={`rounded-2xl py-5 px-6 text-lg md:text-xl font-bold transition-all duration-300 cursor-pointer flex items-center justify-center gap-3 ${activeTab === "study"
-                  ? "bg-gold text-prussian-blue shadow-lg shadow-gold/20"
-                  : "bg-white text-slate-650 border border-slate-200 hover:border-slate-300 "
+              className={`m2d-pressable rounded-2xl py-4 px-6 text-base sm:text-lg font-bold cursor-pointer flex items-center justify-center gap-3 border ${activeTab === "study"
+                  ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                  : "bg-white text-prussian-blue border-slate-200 hover:border-prussian-blue/40"
                 }`}
             >
-              <GraduationCap size={24} />
+              <GraduationCap size={22} aria-hidden="true" />
               <span>Study Route</span>
-            </motion.button>
+            </button>
 
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "opportunity"}
               onClick={() => setActiveTab("opportunity")}
-              className={`rounded-2xl py-5 px-6 text-lg md:text-xl font-bold transition-all duration-300 cursor-pointer flex items-center justify-center gap-3 ${activeTab === "opportunity"
-                  ? "bg-gold text-prussian-blue shadow-lg shadow-gold/20"
-                  : "bg-white text-slate-650 border border-slate-200 hover:border-slate-300 "
+              className={`m2d-pressable rounded-2xl py-4 px-6 text-base sm:text-lg font-bold cursor-pointer flex items-center justify-center gap-3 border ${activeTab === "opportunity"
+                  ? "bg-prussian-blue text-white border-prussian-blue shadow-md"
+                  : "bg-white text-prussian-blue border-slate-200 hover:border-prussian-blue/40"
                 }`}
             >
-              <Award size={24} />
+              <Award size={22} aria-hidden="true" />
               <span>Opportunity Card</span>
-            </motion.button>
-          </motion.div>
+            </button>
+          </div>
         </div>
       </section>
 

@@ -180,51 +180,30 @@ export default function Contact() {
   const labelCls = "text-sm font-semibold text-slate-700  mb-1.5 block";
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 transition-colors duration-300">
+    <div className="min-h-screen bg-[#f7f6f2] font-sans text-[#0b1f33]">
       <Navbar isAlwaysSolid />
       <main id="main-content" tabIndex={-1}>
 
         {/* ───────── 1. Hero Banner ───────── */}
-        <section className="pt-32 pb-20 bg-prussian-blue text-white relative overflow-hidden">
-          {/* decorative blobs */}
-          <div className="absolute -top-32 -right-32 w-96 h-96 bg-gold/5 rounded-full blur-3xl" />
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-gold/5 rounded-full blur-3xl" />
-
-          <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10 text-center">
-            <motion.span
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="inline-block py-1 px-3 rounded-full bg-gold/10 text-gold border border-gold/20 font-bold text-xs uppercase tracking-wider mb-6"
-            >
-              Contact Us
-            </motion.span>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-4xl md:text-5xl lg:text-6xl font-heading font-bold mb-6"
-            >
-              Get In Touch
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-lg md:text-xl text-white/70 max-w-2xl mx-auto"
-            >
-              Have questions about relocating to Germany? We are here to help.
-            </motion.p>
+        <section className="relative overflow-hidden bg-[#071a2b] text-white pt-36 pb-20 sm:pt-40 sm:pb-24">
+          <div aria-hidden="true" className="m2d-grain absolute inset-0 pointer-events-none" />
+          <div className="container-page relative z-10">
+            <div className="max-w-3xl">
+              <p className="text-xs sm:text-sm font-medium text-gold-soft/95 mb-4">
+                Contact Move2Deutschland
+              </p>
+              <h1 className="font-heading text-display font-bold text-white">
+                Ask about your route or request a written quote.
+              </h1>
+              <p className="mt-5 text-base sm:text-lg text-slate-200 max-w-[54ch] leading-relaxed prose-pretty">
+                Tell us whether you are planning to study or apply for the Opportunity Card. We confirm scope and service fees in writing before you pay anything.
+              </p>
+            </div>
           </div>
         </section>
 
-        {/* gradient divider */}
-        <div className="h-24 bg-gradient-to-b from-prussian-blue to-slate-50 " />
-
         {/* ───────── 2. Contact Grid ───────── */}
-        <section className="py-24 px-6 md:px-12">
+        <section className="section-y px-6 md:px-12 bg-[#f7f6f2]">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12">
             {/* ── Left: Contact Form ── */}
             <motion.div

@@ -93,20 +93,20 @@ export default function FAQ() {
   return (
     <section id="faq" aria-labelledby="faq-heading" className="section-y bg-white">
       <div className="container-page max-w-4xl">
-        <div className="mb-10 text-center">
+        <div className="mb-10 max-w-2xl">
           <h2 id="faq-heading" className="font-heading text-h2 font-bold text-prussian-blue mb-3">
             Frequently asked questions
           </h2>
-          <p className="text-slate-700 measure mx-auto">
+          <p className="text-[#435568] measure">
             Straight answers about study and skilled-worker routes, costs, and how we help.
           </p>
         </div>
 
-        <div className="space-y-3 mb-12">
+        <div className="divide-y divide-slate-200 border-y border-slate-200 mb-10">
           {faqs.map((faq) => {
             const open = openId === faq.id;
             return (
-              <div key={faq.id} className={`rounded-2xl border ${open ? "border-prussian-blue bg-blue-50/40" : "border-slate-200 bg-white"}`}>
+              <div key={faq.id}>
                 <h3 className="m-0">
                   <button
                     id={faq.id}
@@ -114,45 +114,49 @@ export default function FAQ() {
                     aria-expanded={open}
                     aria-controls={`${faq.id}-panel`}
                     onClick={() => setOpenId(open ? null : faq.id)}
-                    className="flex w-full min-h-11 items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left"
+                    className="flex w-full min-h-14 items-center justify-between gap-4 py-5 text-left transition-colors hover:text-prussian-blue-light cursor-pointer"
                   >
-                    <span className="font-sans text-base font-bold text-prussian-blue">{faq.question}</span>
+                    <span className="font-sans text-base sm:text-[1.05rem] font-semibold text-prussian-blue">{faq.question}</span>
                     <ChevronDown
                       size={20}
                       aria-hidden="true"
-                      className={`shrink-0 text-prussian-blue transition-transform ${open ? "rotate-180" : ""}`}
+                      className={`shrink-0 text-prussian-blue transition-transform duration-200 ${open ? "rotate-180" : ""}`}
                     />
                   </button>
                 </h3>
                 <div id={`${faq.id}-panel`} role="region" aria-labelledby={faq.id} hidden={!open}>
-                  <p className="px-5 pb-5 text-slate-700 measure">{faq.answer}</p>
+                  <p className="pb-6 text-sm sm:text-[0.95rem] leading-relaxed text-[#435568] measure">{faq.answer}</p>
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="rounded-2xl bg-prussian-blue p-6 md:p-10 text-center text-white">
-          <h3 className="font-heading text-h3 font-bold mb-3">Still have questions?</h3>
-          <p className="text-slate-100 mb-6 measure mx-auto">
-            Check which route fits you, or message us and we will answer your specific situation.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/90 bg-[#f7f6f2] p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="font-heading text-lg font-bold text-prussian-blue">
+              Have a question about your specific profile?
+            </h3>
+            <p className="mt-1 text-sm text-[#435568]">
+              Start with the route check or send us a direct message.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
             <a
               href="#find-route"
               onClick={(e) => {
                 e.preventDefault();
                 scrollToId("find-route", { focus: true });
               }}
-              className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center rounded-full bg-gold px-8 py-3 font-bold text-prussian-blue hover:bg-gold-hover"
+              className="m2d-pressable inline-flex min-h-11 items-center justify-center rounded-full bg-prussian-blue px-6 py-2.5 text-sm font-bold text-white hover:bg-prussian-blue-light"
             >
               Find my route
             </a>
             <Link
               to="/contact"
-              className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-white/50 px-8 py-3 font-bold text-white hover:bg-white/10"
+              className="m2d-pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-prussian-blue hover:border-prussian-blue/40"
             >
-              <MessageCircle size={18} aria-hidden="true" /> Contact us
+              <MessageCircle size={16} aria-hidden="true" /> Contact us
             </Link>
           </div>
         </div>

@@ -169,52 +169,29 @@ export default function About() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 transition-colors duration-300">
+    <div className="min-h-screen bg-[#f7f6f2] font-sans text-[#0b1f33]">
       <Navbar isAlwaysSolid />
 
       {/* ═══════════════════ 1. Hero Banner ═══════════════════ */}
-      <section className="pt-32 pb-20 bg-prussian-blue text-white relative overflow-hidden">
-        {/* Decorative orbs */}
-        <div className="absolute top-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-gold/5 blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-[-30%] left-[-15%] w-[40%] h-[40%] rounded-full bg-white/5 blur-[100px] pointer-events-none" />
-
-        <div className="max-w-5xl mx-auto px-6 md:px-12 text-center relative z-10">
-          <motion.span
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="inline-block py-1 px-3 rounded-full bg-gold/10 text-gold border border-gold/20 font-bold text-xs uppercase tracking-wider mb-6"
-          >
-            Our Story
-          </motion.span>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            className="font-heading text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight mb-6"
-          >
-            About Move<span className="text-gold">2</span>Deutschland
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="text-lg md:text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed"
-          >
-            We're on a mission to dismantle barriers and open Germany's doors to
-            ambitious African professionals and students — one success story at
-            a time.
-          </motion.p>
+      <section className="relative overflow-hidden bg-[#071a2b] text-white pt-36 pb-20 sm:pt-40 sm:pb-24">
+        <div aria-hidden="true" className="m2d-grain absolute inset-0 pointer-events-none" />
+        <div className="container-page relative z-10">
+          <div className="max-w-3xl">
+            <p className="text-xs sm:text-sm font-medium text-gold-soft/95 mb-4">
+              About Move2Deutschland
+            </p>
+            <h1 className="font-heading text-display font-bold text-white">
+              Built from lived experience in Lagos and Germany.
+            </h1>
+            <p className="mt-5 text-base sm:text-lg text-slate-200 max-w-[54ch] leading-relaxed prose-pretty">
+              Move2Deutschland is a private advisory service under Buytripsnow OÜ helping Nigerian and African applicants prepare accurate university and Opportunity Card applications.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Gradient divider */}
-      <div className="h-24 bg-gradient-to-b from-prussian-blue to-slate-50 " />
-
       {/* ═══════════════════ 2. Founder Story ═══════════════════ */}
-      <section className="py-24 px-6 md:px-12">
+      <section className="section-y px-6 md:px-12 bg-[#f7f6f2]">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             {/* Image column */}
@@ -253,58 +230,36 @@ export default function About() {
 
             {/* Story column */}
             <motion.div {...fadeUp} transition={{ duration: 0.7, delay: 0.15 }}>
-              <span className="inline-block py-1 px-3 rounded-full bg-gold/10 text-gold border border-gold/20 font-bold text-xs uppercase tracking-wider mb-4">
-                Founder's Story
-              </span>
-
-              <h2 className="font-heading text-3xl md:text-4xl font-bold text-prussian-blue mb-6">
-                From Lagos to Germany —<br className="hidden md:block" /> A
-                Journey That Started It All
+              <h2 className="font-heading text-h2 font-bold text-prussian-blue mb-6">
+                From Lagos to Germany without guesswork
               </h2>
 
-              <div className="space-y-4 text-slate-650 leading-relaxed">
+              <div className="space-y-4 text-[#435568] leading-relaxed measure">
                 <p>
-                  <strong className="text-prussian-blue ">Chima Dayo</strong>{" "}
-                  arrived in Germany with a suitcase, a dream, and very little
-                  guidance. Navigating the complexities of uni-assist
-                  applications, blocked accounts, embassy interviews, and German
-                  bureaucracy was overwhelming — and he was doing it alone.
+                  <strong className="text-prussian-blue">Chima Dayo</strong> moved
+                  from Lagos to Germany with little structured guidance. Sorting
+                  through uni-assist rules, blocked accounts, embassy appointments,
+                  and recognition checks took far longer than it should have.
                 </p>
                 <p>
-                  After successfully settling in, completing his studies, and
-                  building a career in Germany, Chima made a promise:{" "}
-                  <em>
-                    no one from Africa should have to figure this out alone
-                  </em>
-                  . That conviction became{" "}
-                  <strong className="text-prussian-blue ">
-                    Move2Deutschland
-                  </strong>
-                  .
+                  After completing his studies and building his career in Germany,
+                  Chima started{" "}
+                  <strong className="text-prussian-blue">Move2Deutschland</strong>{" "}
+                  to give prospective students and skilled workers from Africa clear,
+                  honest preparation before they commit money or apply.
                 </p>
               </div>
 
-              {/* Pull-quote card */}
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.3 }}
-                className="mt-8 p-6 rounded-2xl border-l-4 border-gold bg-gold/5 relative"
-              >
-                <Quote
-                  size={28}
-                  className="text-gold/30 absolute top-4 right-4"
-                />
-                <p className="text-prussian-blue font-medium italic leading-relaxed">
-                  "I built Move2Deutschland because I believe talent is
-                  universal — but opportunity is not. We're here to close that
-                  gap."
-                </p>
-                <p className="mt-3 text-sm font-bold text-prussian-blue ">
-                  — Chima Dayo, Founder
-                </p>
-              </motion.div>
+              {/* Pull-quote */}
+              <figure className="mt-8 border-l-2 border-gold pl-5 py-1">
+                <blockquote className="text-prussian-blue font-medium italic leading-relaxed text-base sm:text-lg">
+                  "Talent is spread across the world. Clear information about how to
+                  relocate legally should be too."
+                </blockquote>
+                <figcaption className="mt-2 text-sm font-semibold text-[#435568]">
+                  Chima Dayo, Founder
+                </figcaption>
+              </figure>
             </motion.div>
           </div>
         </div>

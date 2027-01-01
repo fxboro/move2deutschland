@@ -46,11 +46,9 @@ export default function Footer() {
     }
   };
   return (
-    <footer className="bg-slate-900 border-t border-slate-800 text-slate-400 pt-16 pb-8 px-6 md:px-12 relative overflow-hidden">
-      {/* Decorative background grid */}
-      <div className="absolute inset-0 opacity-[0.02] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none"></div>
-
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 pb-12 border-b border-slate-800 relative z-10">
+    <footer className="bg-[#071a2b] border-t border-white/10 text-slate-300 pt-16 pb-8 px-6 md:px-12 relative overflow-hidden">
+      <div aria-hidden="true" className="m2d-grain absolute inset-0 pointer-events-none" />
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 pb-12 border-b border-white/10 relative z-10">
         {/* Column 1: Brand Info */}
         <div className="lg:col-span-4 flex flex-col gap-6">
           <Logo size="xl" variant="light" />

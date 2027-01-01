@@ -39,7 +39,7 @@
   --color-info-light: #eff6ff;
 
   /* Animations & Transitions */
-  --transition-timing-function-premium: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-timing-function-premium: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-float: float 3s ease-in-out infinite;
 }
 
@@ -48,18 +48,27 @@
   50% { transform: translateY(-6px); }
 }
 
-/* ---- Layout, spacing & type tokens ---- */
+/* ---- Layout, spacing, surface & type tokens ---- */
 :root {
+  /* Architectural surfaces & inks */
+  --surface-canvas: #f7f6f2;
+  --surface-paper: #ffffff;
+  --surface-midnight: #071a2b;
+  --ink-primary: #0b1f33;
+  --ink-secondary: #435568;
+  --accent-brass-on-light: #9a740e;
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Fixed header (top margin + bar). Used for scroll offsets everywhere. */
   --header-offset: 6.5rem;
   --container-max: 72rem;
   --container-pad: clamp(1.25rem, 5vw, 3rem);
-  --section-y: clamp(3rem, 7vw, 5rem);
-  --measure: 68ch; /* comfortable 65-75 character line length */
+  --section-y: clamp(3.25rem, 7vw, 5.5rem);
+  --measure: 66ch; /* comfortable 65-75 character line length */
 
   /* Fluid headings (max <= 2.5x min for WCAG 1.4.4 zoom) */
-  --text-display: clamp(2.125rem, 1.35rem + 3.2vw, 3.75rem);
-  --text-h2: clamp(1.625rem, 1.15rem + 1.9vw, 2.5rem);
+  --text-display: clamp(2.125rem, 1.35rem + 3.4vw, 4rem);
+  --text-h2: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
   --text-h3: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
 
   /* Interactive sizing & focus */
@@ -76,12 +85,28 @@ html {
 
 body {
   font-family: var(--font-sans);
-  color: var(--color-slate-900);
-  background-color: #fcfdfd;
+  color: var(--ink-primary);
+  background-color: var(--surface-canvas);
   -webkit-font-smoothing: antialiased;
   line-height: 1.6;
   overflow-wrap: break-word;
   overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--color-prussian-blue);
+  color: var(--color-gold-soft);
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--color-prussian-blue);
+}
+
+a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
 }
 
 :where(a, code) {
@@ -148,21 +173,93 @@ summary:focus-visible,
 }
 .text-display {
   font-size: var(--text-display);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
 }
 .text-h2 {
   font-size: var(--text-h2);
-  line-height: 1.18;
-  letter-spacing: -0.02em;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
 }
 .text-h3 {
   font-size: var(--text-h3);
-  line-height: 1.3;
+  line-height: 1.28;
+}
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 .touch-target {
   min-height: var(--touch-target);
   min-width: var(--touch-target);
+}
+
+/* Subtle architectural surface utilities */
+.m2d-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+}
+
+.m2d-pressable {
+  transition:
+    transform 140ms var(--ease-out-expo),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease;
+}
+.m2d-pressable:active {
+  transform: scale(0.98);
+}
+
+/* Scroll progress indicator (progressive enhancement, compositor-only) */
+.m2d-scroll-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--color-gold), var(--color-gold-bright));
+}
+
+@keyframes m2d-grow-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes m2d-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .m2d-scroll-progress {
+      animation: m2d-grow-progress auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .m2d-scroll-reveal {
+      animation: m2d-reveal-up auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 35%;
+    }
+  }
 }
 
 /* Respect reduced motion: no looping, parallax, or smooth scrolling */
@@ -218,22 +315,30 @@ h1, h2, h3 {
 }
 
 @utility glass-card-premium {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 
-    0 10px 30px -10px rgba(0, 49, 83, 0.1),
+  border: 1px solid rgba(11, 31, 51, 0.08);
+  box-shadow:
+    0 10px 30px -10px rgba(7, 26, 43, 0.1),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
-  transition: all 0.3s var(--transition-timing-function-premium);
+  transition:
+    transform 220ms var(--ease-out-expo),
+    box-shadow 220ms var(--ease-out-expo),
+    border-color 220ms ease;
 }
 
 @utility interactive-card {
-  transition: all 0.3s var(--transition-timing-function-premium);
-  
-  &:hover {
-    transform: translateY(-4px) scale(1.01);
-    box-shadow: var(--shadow-premium);
+  transition:
+    transform 220ms var(--ease-out-expo),
+    box-shadow 220ms var(--ease-out-expo),
+    border-color 220ms ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
   }
 }
 

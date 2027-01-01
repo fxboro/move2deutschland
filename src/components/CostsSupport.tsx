@@ -71,42 +71,56 @@ export default function CostsSupport() {
   ];
 
   return (
-    <section id="costs" aria-labelledby="costs-heading" className="section-y bg-slate-50">
+    <section id="costs" aria-labelledby="costs-heading" className="section-y bg-[#f7f6f2]">
       <div className="container-page">
-        <div className="mb-8 max-w-3xl">
-          <h2 id="costs-heading" className="font-heading text-h2 font-bold text-prussian-blue mb-3">
-            What will it cost? Five separate things
-          </h2>
-          <p className="text-slate-700 measure">
-            People often mix these up. Here is who each cost goes to, so you can plan honestly.
-          </p>
-        </div>
+        <div className="grid gap-10 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-4 lg:sticky lg:top-28">
+            <h2 id="costs-heading" className="font-heading text-h2 font-bold text-prussian-blue">
+              What moving to Germany actually costs
+            </h2>
+            <p className="mt-3 text-[#435568] measure leading-relaxed">
+              Five separate buckets, so advisory fees never get confused with your own living funds.
+            </p>
 
-        <ul className="grid gap-4 md:grid-cols-2 list-none p-0 m-0">
-          {rows.map((r) => (
-            <li key={r.title} className="rounded-2xl border border-slate-200 bg-white p-5">
-              <h3 className="font-heading text-lg font-bold text-prussian-blue">{r.title}</h3>
-              <p className="mt-0.5 text-xs font-bold uppercase tracking-wide text-slate-600">{r.who}</p>
-              <p className="mt-3 text-sm text-slate-700 measure">{r.body}</p>
-            </li>
-          ))}
-        </ul>
+            <div id="support" className="mt-8 border-t border-slate-300/80 pt-6">
+              <h3 className="font-heading text-lg font-bold text-prussian-blue">Who does what</h3>
+              <dl className="mt-4 space-y-4 text-sm text-[#435568]">
+                <div>
+                  <dt className="font-bold text-prussian-blue">Move2Deutschland</dt>
+                  <dd className="mt-0.5 leading-relaxed">
+                    Private advisory service. We explain options, review documents, and help you prepare.
+                  </dd>
+                </div>
+                <div className="border-t border-slate-200/80 pt-3">
+                  <dt className="font-bold text-prussian-blue">Universities</dt>
+                  <dd className="mt-0.5 leading-relaxed">
+                    Decide on admission and set their own deadlines, fees, and language requirements.
+                  </dd>
+                </div>
+                <div className="border-t border-slate-200/80 pt-3">
+                  <dt className="font-bold text-prussian-blue">German authorities</dt>
+                  <dd className="mt-0.5 leading-relaxed">
+                    Decide on visas and residence permits. No adviser can promise an outcome.
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
 
-        <div id="support" className="mt-8 rounded-2xl border border-prussian-blue/20 bg-white p-6">
-          <h3 className="font-heading text-h3 font-bold text-prussian-blue">Who does what</h3>
-          <div className="mt-4 grid gap-4 text-sm text-slate-700 md:grid-cols-3">
-            <p>
-              <strong className="text-prussian-blue">Move2Deutschland</strong> is a private advisory service. We explain your
-              options, review your documents and help you prepare.
-            </p>
-            <p>
-              <strong className="text-prussian-blue">Universities</strong> decide on admission and set their own deadlines,
-              fees and language requirements.
-            </p>
-            <p>
-              <strong className="text-prussian-blue">German authorities</strong> decide on visas and residence permits. No
-              adviser can promise an outcome.
-            </p>
+          <div className="lg:col-span-8">
+            <ul className="rounded-2xl border border-slate-200/90 bg-white divide-y divide-slate-200/80 list-none p-0 m-0 shadow-sm">
+              {rows.map((r) => (
+                <li key={r.title} className="m2d-scroll-reveal p-6 sm:p-7">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                    <h3 className="font-heading text-lg sm:text-xl font-bold text-prussian-blue">{r.title}</h3>
+                    <span className="text-xs font-semibold text-[#9a740e]">{r.who}</span>
+                  </div>
+                  <p className="mt-2.5 text-sm sm:text-[0.95rem] leading-relaxed text-[#435568] measure tabular-nums">
+                    {r.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>

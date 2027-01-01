@@ -376,30 +376,32 @@ export default function OpportunityCard() {
                   className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(0,49,83,0.82)_0%,rgba(0,49,83,0.48)_70%,rgba(0,49,83,0.85)_100%)]"
                 />
 
+                <div
+                  aria-hidden="true"
+                  className="m2d-grain absolute inset-0 -z-10 pointer-events-none"
+                />
                 <div className="relative z-10 max-w-4xl mx-auto text-center">
                   <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
+                    transition={{ duration: 0.5 }}
                   >
-                    <span className="inline-block py-1 px-3 rounded-full bg-prussian-blue/80 text-gold border border-gold/40 font-bold text-xs sm:text-sm mb-6 uppercase tracking-wider">
-                      Visa Route for Skilled Workers
-                    </span>
+                    <p className="text-xs sm:text-sm font-medium text-gold-soft/95 mb-4">
+                      Skilled worker residence route (§§ 20a &amp; 20b AufenthG)
+                    </p>
                     <h1
                       id="oc-hero-heading"
-                      className="font-heading text-display font-extrabold mb-6 text-balance"
+                      className="font-heading text-display font-bold mb-5 text-white text-balance"
                     >
-                      The German Opportunity Card{" "}
-                      <span className="text-gold">(Chancenkarte)</span>
+                      The German Opportunity Card (Chancenkarte)
                     </h1>
-                    <p className="text-lg md:text-xl text-slate-100 mb-10 max-w-2xl mx-auto leading-relaxed prose-pretty">
-                      Enter Germany for up to one year to search for qualified
-                      work—no permanent job offer required before applying.
+                    <p className="text-base sm:text-lg md:text-xl text-slate-100 mb-9 max-w-2xl mx-auto leading-relaxed prose-pretty">
+                      Live in Germany for up to 12 months while searching for qualified work. Check your fit under the direct route or the 6-point rubric.
                     </p>
                     <button
                       type="button"
                       onClick={handleStartQuiz}
-                      className="min-h-12 bg-gold text-prussian-blue font-extrabold text-base sm:text-lg py-3.5 px-8 sm:px-10 rounded-full shadow-lg hover:shadow-xl hover:bg-gold-hover transition-all duration-300 cursor-pointer"
+                      className="m2d-pressable min-h-12 bg-gold text-prussian-blue font-bold text-base sm:text-lg py-3.5 px-8 sm:px-10 rounded-full shadow-lg hover:shadow-xl hover:bg-gold-hover cursor-pointer"
                     >
                       Take the Free Points Self-Check
                     </button>
